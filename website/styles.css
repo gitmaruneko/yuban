@@ -1015,9 +1015,7 @@ textarea::placeholder {
 }
 
 .footer-brand .brand-mark {
-  padding: 3px;
-  border-radius: 50% 50% 45% 55%;
-  background: #e4eee8;
+  filter: brightness(2);
 }
 
 .footer-brand .brand-name small,
