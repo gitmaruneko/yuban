@@ -180,6 +180,19 @@ h3,
   text-transform: uppercase;
 }
 
+.topbar .brand-mark {
+  width: 52px;
+  height: 52px;
+}
+
+.topbar .brand-name strong {
+  font-size: 1.4rem;
+}
+
+.topbar .brand-name small {
+  font-size: 0.85rem;
+}
+
 .primary-nav,
 .site-footer nav {
   display: flex;
@@ -1576,6 +1589,19 @@ textarea::placeholder {
   .brand-mark {
     width: 37px;
     height: 37px;
+  }
+
+  .topbar .brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .topbar .brand-name strong {
+    font-size: 1.3rem;
+  }
+
+  .topbar .brand-name small {
+    font-size: 0.8rem;
   }
 
   .primary-nav {
