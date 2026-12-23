@@ -155,17 +155,10 @@ h3,
 }
 
 .brand-mark {
-  display: grid;
+  flex: none;
   width: 42px;
   height: 42px;
-  place-items: center;
-  border-radius: 50% 50% 45% 55%;
-  color: #fff;
-  background: var(--leaf);
-  font-family: "Noto Serif TC", "PMingLiU", serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  transform: rotate(-3deg);
+  object-fit: contain;
 }
 
 .brand-name {
@@ -1022,7 +1015,8 @@ textarea::placeholder {
 }
 
 .footer-brand .brand-mark {
-  color: var(--ink);
+  padding: 3px;
+  border-radius: 50% 50% 45% 55%;
   background: #e4eee8;
 }
 
