@@ -10,7 +10,7 @@
     <title>育伴 YuBan｜可信育兒資源一站搜尋</title>
     <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="assets/favicon-16.png" type="image/png" sizes="16x16" />
-    <link rel="stylesheet" href="styles.css?v=20261223-2" />
+    <link rel="stylesheet" href="styles.css?v=20261230-1" />
     <script type="module" src="search.js"></script>
   </head>
   <body>
@@ -37,7 +37,7 @@
             <p class="eyebrow">給每一個正在育兒的家庭</p>
             <h1>可信、適齡、<span>實用的育兒資源</span></h1>
             <p class="hero-lead">
-              整理分散的育兒資訊, 快速找到適合孩子目前階段的內容.
+              整理分散的育兒資訊，快速找到適合孩子目前階段的內容。
             </p>
             <div class="hero-actions">
               <a class="button primary" href="#explore">開始找資源</a>
@@ -50,121 +50,118 @@
             </ul>
           </div>
 
-          <aside class="hero-editorial" aria-label="MVP 資源概況">
-            <p class="editorial-kicker">本期策展</p>
-            <p class="editorial-quote">先把真正需要的資訊，放到家長最容易找到的位置。</p>
+          <aside class="hero-editorial" aria-label="資源概況">
             <dl class="hero-stats">
               <div>
                 <dt>已整理資源</dt>
-                <dd><span id="resourceCount">30</span><small>筆</small></dd>
+                <dd><span id="resourceCount">—</span><small>筆</small></dd>
               </div>
               <div>
                 <dt>來源類型</dt>
-                <dd><span id="sourceTypeCount">4</span><small>類</small></dd>
+                <dd><span id="sourceTypeCount">—</span><small>類</small></dd>
               </div>
               <div>
                 <dt>目前核實</dt>
-                <dd><span id="verifiedRate">100</span><small>%</small></dd>
+                <dd><span id="verifiedRate">—</span><small>%</small></dd>
               </div>
             </dl>
             <p class="editorial-note">內容供資訊參考，醫療問題仍應諮詢合格專業人員。</p>
           </aside>
+
+          <section id="explore" class="explore-section" aria-labelledby="explore-title">
+            <div class="section-heading">
+              <h2 id="explore-title">探索育兒資源</h2>
+              <p>可以先選孩子的年齡，也可以用關鍵字搜尋。</p>
+            </div>
+
+            <form id="searchForm" class="search-panel" role="search">
+              <div class="query-row">
+                <label class="query-field" for="q">
+                  <span class="visually-hidden">搜尋育兒資源</span>
+                  <span class="search-icon" aria-hidden="true"></span>
+                  <input
+                    id="q"
+                    name="q"
+                    type="search"
+                    autocomplete="off"
+                    placeholder="例如：睡眠"
+                  />
+                </label>
+                <button class="button primary search-submit" type="submit">搜尋</button>
+              </div>
+
+              <fieldset class="age-filter">
+                <legend>孩子目前階段</legend>
+                <div class="filter-chips">
+                  <label><input type="radio" name="age" value="" checked /><span>全部</span></label>
+                  <label><input type="radio" name="age" value="備孕" /><span>備孕</span></label>
+                  <label><input type="radio" name="age" value="孕期" /><span>孕期</span></label>
+                  <label><input type="radio" name="age" value="0-1歲" /><span>0–1 歲</span></label>
+                  <label><input type="radio" name="age" value="1-3歲" /><span>1–3 歲</span></label>
+                  <label><input type="radio" name="age" value="3-6歲" /><span>3–6 歲</span></label>
+                  <label><input type="radio" name="age" value="學齡前" /><span>學齡前</span></label>
+                  <label><input type="radio" name="age" value="國小" /><span>國小</span></label>
+                  <label><input type="radio" name="age" value="國中" /><span>國中</span></label>
+                  <label><input type="radio" name="age" value="高中" /><span>高中</span></label>
+                  <label><input type="radio" name="age" value="全齡" /><span>全齡</span></label>
+                </div>
+              </fieldset>
+
+              <details class="more-filters" id="moreFilters">
+                <summary>更多篩選 <span id="filterCount" class="filter-count" hidden>0</span></summary>
+                <div class="filter-grid">
+                  <label for="topic-filter">
+                    <span>主題</span>
+                    <select id="topic-filter" name="topic">
+                      <option value="">所有主題</option>
+                    </select>
+                  </label>
+                  <label for="source-filter">
+                    <span>來源</span>
+                    <select id="source-filter" name="source">
+                      <option value="">所有來源</option>
+                    </select>
+                  </label>
+                  <label for="type-filter">
+                    <span>內容類型</span>
+                    <select id="type-filter" name="type">
+                      <option value="">所有類型</option>
+                    </select>
+                  </label>
+                  <label for="region-filter">
+                    <span>地區</span>
+                    <select id="region-filter" name="region">
+                      <option value="">所有地區</option>
+                    </select>
+                  </label>
+                  <label for="category-filter">
+                    <span>資源類型</span>
+                    <select id="category-filter" name="category">
+                      <option value="">所有資源類型</option>
+                    </select>
+                  </label>
+                  <label for="origin-filter">
+                    <span>來源地區</span>
+                    <select id="origin-filter" name="origin">
+                      <option value="">所有來源地區</option>
+                    </select>
+                  </label>
+                  <label for="language-filter">
+                    <span>語言</span>
+                    <select id="language-filter" name="language">
+                      <option value="">所有語言</option>
+                    </select>
+                  </label>
+                  <button id="resetFilters" class="text-button" type="button">清除全部條件</button>
+                </div>
+              </details>
+            </form>
+          </section>
         </div>
       </section>
 
-      <section id="explore" class="explore-section" aria-labelledby="explore-title">
+      <section class="results-section">
         <div class="page-shell">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">探索資源</p>
-              <h2 id="explore-title">現在想找什麼？</h2>
-            </div>
-            <p>可輸入關鍵字，也能依孩子年齡先縮小範圍。</p>
-          </div>
-
-          <form id="searchForm" class="search-panel" role="search">
-            <div class="query-row">
-              <label class="query-field" for="q">
-                <span class="visually-hidden">搜尋育兒資源</span>
-                <span class="search-icon" aria-hidden="true"></span>
-                <input
-                  id="q"
-                  name="q"
-                  type="search"
-                  autocomplete="off"
-                  placeholder="例如：安全睡眠、發展篩檢、親子共讀"
-                />
-              </label>
-              <button class="button primary search-submit" type="submit">搜尋</button>
-            </div>
-
-            <fieldset class="age-filter">
-              <legend>孩子目前階段</legend>
-              <div class="filter-chips">
-                <label><input type="radio" name="age" value="" checked /><span>全部</span></label>
-                <label><input type="radio" name="age" value="備孕" /><span>備孕</span></label>
-                <label><input type="radio" name="age" value="孕期" /><span>孕期</span></label>
-                <label><input type="radio" name="age" value="0-1歲" /><span>0–1 歲</span></label>
-                <label><input type="radio" name="age" value="1-3歲" /><span>1–3 歲</span></label>
-                <label><input type="radio" name="age" value="3-6歲" /><span>3–6 歲</span></label>
-                <label><input type="radio" name="age" value="學齡前" /><span>學齡前</span></label>
-                <label><input type="radio" name="age" value="國小" /><span>國小</span></label>
-                <label><input type="radio" name="age" value="國中" /><span>國中</span></label>
-                <label><input type="radio" name="age" value="高中" /><span>高中</span></label>
-                <label><input type="radio" name="age" value="全齡" /><span>全齡</span></label>
-              </div>
-            </fieldset>
-
-            <details class="more-filters" id="moreFilters">
-              <summary>更多篩選 <span id="filterCount" class="filter-count" hidden>0</span></summary>
-              <div class="filter-grid">
-                <label for="topic-filter">
-                  <span>主題</span>
-                  <select id="topic-filter" name="topic">
-                    <option value="">所有主題</option>
-                  </select>
-                </label>
-                <label for="source-filter">
-                  <span>來源</span>
-                  <select id="source-filter" name="source">
-                    <option value="">所有來源</option>
-                  </select>
-                </label>
-                <label for="type-filter">
-                  <span>內容類型</span>
-                  <select id="type-filter" name="type">
-                    <option value="">所有類型</option>
-                  </select>
-                </label>
-                <label for="region-filter">
-                  <span>地區</span>
-                  <select id="region-filter" name="region">
-                    <option value="">所有地區</option>
-                  </select>
-                </label>
-                <label for="category-filter">
-                  <span>資源類型</span>
-                  <select id="category-filter" name="category">
-                    <option value="">所有資源類型</option>
-                  </select>
-                </label>
-                <label for="origin-filter">
-                  <span>來源地區</span>
-                  <select id="origin-filter" name="origin">
-                    <option value="">所有來源地區</option>
-                  </select>
-                </label>
-                <label for="language-filter">
-                  <span>語言</span>
-                  <select id="language-filter" name="language">
-                    <option value="">所有語言</option>
-                  </select>
-                </label>
-                <button id="resetFilters" class="text-button" type="button">清除全部條件</button>
-              </div>
-            </details>
-          </form>
-
           <div class="results-toolbar">
             <div>
               <h2>推薦資源</h2>
