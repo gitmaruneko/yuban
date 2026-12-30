@@ -1357,13 +1357,13 @@ textarea::placeholder {
 
 /* Parenting tools */
 .parenting-tools {
-  padding-block: clamp(36px, 5vw, 72px) clamp(60px, 8vw, 112px);
+  padding-bottom: clamp(60px, 8vw, 112px);
 }
 
-.parenting-tools .page-intro {
-  max-width: 680px;
-  margin-inline: auto;
-  text-align: center;
+.parenting-tools .page-intro,
+.learning-materials-intro {
+  padding: clamp(58px, 8vw, 96px) 0 54px;
+  margin-bottom: 0;
 }
 
 .tool-card {
@@ -1420,8 +1420,6 @@ textarea::placeholder {
 
 .learning-materials-intro {
   max-width: none;
-  padding: clamp(58px, 8vw, 96px) 0 54px;
-  margin-bottom: 0;
   background:
     radial-gradient(circle at 86% 18%, rgba(217, 111, 85, 0.14), transparent 20rem),
     linear-gradient(135deg, #f8f4ea 0%, #fbfaf6 62%, #f3eee5 100%);
