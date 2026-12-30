@@ -155,17 +155,10 @@ h3,
 }
 
 .brand-mark {
-  display: grid;
+  flex: none;
   width: 42px;
   height: 42px;
-  place-items: center;
-  border-radius: 50% 50% 45% 55%;
-  color: #fff;
-  background: var(--leaf);
-  font-family: "Noto Serif TC", "PMingLiU", serif;
-  font-size: 1.25rem;
-  font-weight: 700;
-  transform: rotate(-3deg);
+  object-fit: contain;
 }
 
 .brand-name {
@@ -185,6 +178,19 @@ h3,
   font-size: 0.7rem;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+}
+
+.topbar .brand-mark {
+  width: 52px;
+  height: 52px;
+}
+
+.topbar .brand-name strong {
+  font-size: 1.4rem;
+}
+
+.topbar .brand-name small {
+  font-size: 0.85rem;
 }
 
 .primary-nav,
@@ -1022,8 +1028,7 @@ textarea::placeholder {
 }
 
 .footer-brand .brand-mark {
-  color: var(--ink);
-  background: #e4eee8;
+  filter: brightness(2);
 }
 
 .footer-brand .brand-name small,
@@ -1584,6 +1589,19 @@ textarea::placeholder {
   .brand-mark {
     width: 37px;
     height: 37px;
+  }
+
+  .topbar .brand-mark {
+    width: 44px;
+    height: 44px;
+  }
+
+  .topbar .brand-name strong {
+    font-size: 1.3rem;
+  }
+
+  .topbar .brand-name small {
+    font-size: 0.8rem;
   }
 
   .primary-nav {
