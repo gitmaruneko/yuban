@@ -27,6 +27,7 @@ python tools/validate_resources.py
 - `resource.html?id=...`：育伴資源詳情
 - `submit.html`：資源推薦與問題回報
 - `learning-materials/`：可下載的學習素材
+- `parenting-tools.html`：育兒工具清單，新增工具時沿用 `article.tool-card` 版型。
 
 ## 贊助設定
 

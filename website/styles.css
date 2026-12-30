@@ -213,6 +213,13 @@ h3,
   color: var(--leaf);
 }
 
+.primary-nav a[aria-current="page"]:not(.nav-cta) {
+  text-decoration: underline;
+  text-decoration-color: var(--coral);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+
 .primary-nav .nav-cta {
   padding: 9px 16px;
   border-radius: 999px;
@@ -1348,6 +1355,64 @@ textarea::placeholder {
   font-size: 1.03rem;
 }
 
+/* Parenting tools */
+.parenting-tools {
+  padding-block: clamp(36px, 5vw, 72px) clamp(60px, 8vw, 112px);
+}
+
+.parenting-tools .page-intro {
+  max-width: 680px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.tool-card {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(32px, 4.5vw, 64px) 3% clamp(32px, 4.5vw, 64px) 5%;
+  border: 1px solid #e6dfd1;
+  border-radius: var(--radius-lg);
+  background: #fffdf8;
+  box-shadow: 0 12px 36px rgba(40, 58, 49, 0.06);
+}
+
+.tool-card + .tool-card {
+  margin-top: 28px;
+}
+
+.tool-card h2 {
+  margin-bottom: 8px;
+  color: var(--leaf-dark);
+  font-size: clamp(1.875rem, 3vw, 2.5rem);
+  line-height: 1.3;
+}
+
+.tool-tagline {
+  margin-bottom: 16px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.tool-description {
+  margin-bottom: 28px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+}
+
+.tool-card img {
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 800px) {
+  .tool-card {
+    grid-template-columns: 1fr;
+    padding: 28px 6%;
+  }
+}
+
 /* Learning materials page */
 .learning-materials-page {
   min-height: calc(100vh - 72px);
@@ -1613,7 +1678,13 @@ textarea::placeholder {
   }
 
   .topbar-inner {
-    min-height: 64px;
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 6px 8px;
+  }
+
+  .explore-section {
+    scroll-margin-top: 120px;
   }
 
   .brand-mark {
@@ -1635,16 +1706,25 @@ textarea::placeholder {
   }
 
   .primary-nav {
-    gap: 12px;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
   }
 
-  .primary-nav a:not(.nav-cta) {
-    display: none;
+  .primary-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.875rem;
   }
 
   .primary-nav .nav-cta {
     padding: 8px 13px;
-    font-size: 0.82rem;
+  }
+
+  .tool-card .button {
+    width: 100%;
   }
 
   .hero {
