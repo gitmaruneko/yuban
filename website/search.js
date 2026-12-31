@@ -1,4 +1,4 @@
-import { helpfulButton, refreshFeedback } from "./helpful.mjs?v=20261231-4";
+import { helpfulButton, refreshFeedback } from "./helpful.mjs?v=20261231-5";
 import {
   filterResources,
   getVisibleResources,
@@ -54,7 +54,7 @@ function resourceActions(resource) {
   const detailLink = createElement("a", "detail-link", "查看詳情");
   detailLink.href = `resource.html?id=${encodeURIComponent(resource.id)}`;
   detailLink.setAttribute("aria-label", `查看詳情：「${resource.title}」`);
-  actions.append(detailLink, helpfulButton(resource));
+  actions.append(detailLink, helpfulButton(resource, { compact: true }));
   return actions;
 }
 
@@ -98,7 +98,7 @@ function renderResourceListItem(resource) {
   appendMetaItem(meta, "來源", resource.source.name);
   const statusItem = createElement("div", "resource-meta-item");
   statusItem.append(
-    createElement("dt", "", "核實"),
+    createElement("dt", "visually-hidden", "核實狀態"),
     createElement("dd", `status-badge ${status.className}`, status.label),
   );
   meta.append(statusItem);

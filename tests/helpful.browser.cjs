@@ -95,6 +95,12 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     assert.equal(batches.length, 1);
     assert.equal(batches[0].length, 24);
     const total = Number((await button.innerText()).match(/\d+/)[0]);
+    assert.equal(await button.innerText(), String(total));
+    const icon = button.locator('svg[aria-hidden="true"]');
+    assert.equal(await icon.evaluate(svg => getComputedStyle(svg).fill), "none");
+    const target = await button.boundingBox();
+    assert.ok(target.width >= 44 && target.height >= 44);
+    assert.equal(await button.getAttribute("aria-label"), "👍 有幫助 " + total);
     await page.context().route(new URL(resource.url).href, route => route.fulfill({ body: "source" }));
     for (const view of ["list", "cards"]) {
       if (view === "cards") await page.locator('[data-view="cards"]').click();
@@ -113,7 +119,14 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
         await button.press("Space");
         await state(true);
       }
-      assert.ok((await button.innerText()).includes(String(total + 1)));
+      assert.equal(await button.innerText(), String(total + 1));
+      assert.equal(await icon.evaluate(svg => getComputedStyle(svg).fill === getComputedStyle(svg).color), true);
+      assert.equal(await button.evaluate(el => {
+        const style = getComputedStyle(el);
+        return style.borderWidth === "0px" && style.boxShadow === "none" &&
+          style.backgroundColor === "rgba(0, 0, 0, 0)";
+      }), true);
+      assert.equal(await button.getAttribute("aria-label"), "👍 有幫助 " + (total + 1) + " · 已投票");
     }
     await page.reload();
     await state(true);
@@ -121,6 +134,7 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     await page.waitForURL(firstDetails);
     await state(true, page);
     assert.equal(await page.locator("#detailTitle").innerText(), resource.title);
+    assert.equal(await page.locator(".helpful").innerText(), "👍 有幫助 " + (total + 1) + " · 已投票");
     const heading = await page.locator("#detailTitle").boundingBox();
     const feedback = await page.locator(".helpful").boundingBox();
     assert.ok(feedback.x >= heading.x + heading.width - 1);
@@ -149,7 +163,10 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     await page.reload();
     await first.getByText(/重新查詢/).waitFor();
     assert.equal(await title.getAttribute("href"), resource.url);
-    await page.locator(".materials-link").click();
+    const materials = devices[device].isMobile
+      ? page.locator(".primary-nav").getByRole("link", { name: "學習素材" })
+      : page.locator(".materials-link");
+    await materials.click();
     const [download] = await Promise.all([
       page.waitForEvent("download"), page.locator("a[download]").first().click(),
     ]);
