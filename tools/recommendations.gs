@@ -109,6 +109,7 @@ function saveReport_(sheetId, item) {
   const previous = rows.find((row) => row[0] === item.id);
   if (previous) {
     if (fields.some((value, i) => value !== previous[i + 2])) throw new Error("Conflicting report ID");
+    ensureReportStatus_(sheetId, rows.indexOf(previous) + 2, item.id);
     return;
   }
   // Bound bursts of new reports under the script lock, without tracking visitors.
@@ -117,7 +118,22 @@ function saveReport_(sheetId, item) {
   if (rows.filter((row) => String(row[1]).startsWith(minute)).length >= 20) {
     throw new Error("Report limit reached");
   }
-  appendConfirmed_(sheetId, range, [item.id, submitted, ...fields, "待處理", ""]);
+  const written = appendConfirmed_(sheetId, range, [item.id, submitted, ...fields, "待處理", ""]);
+  const match = /!A([1-9]\d*):I\1$/.exec(written);
+  if (!match) throw new Error("Unexpected report range");
+  ensureReportStatus_(sheetId, Number(match[1]), item.id);
+}
+
+function ensureReportStatus_(sheetId, row, id) {
+  // INSERT_ROWS may drop validation. Repair only the rule, never the reviewed value.
+  const sheet = SpreadsheetApp.openById(sheetId).getSheetByName("問題回報");
+  if (row < 2 || sheet.getRange(row, 1).getValue() !== id) throw new Error("Report moved");
+  const rule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(["待處理", "處理中", "已修正", "無需處理"], true)
+    .setAllowInvalid(false)
+    .build();
+  sheet.getRange(row, 8).setDataValidation(rule);
+  SpreadsheetApp.flush();
 }
 
 function appendConfirmed_(sheetId, range, row) {
@@ -130,4 +146,5 @@ function appendConfirmed_(sheetId, range, row) {
   if (updates.updatedRows !== 1 || row.some((value, i) => value !== (saved[i] || ""))) {
     throw new Error("Unconfirmed write");
   }
+  return updates.updatedRange;
 }

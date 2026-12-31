@@ -14,6 +14,29 @@ const submission = () => ({
 function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
   const rows = [];
   let locked = false;
+  const validations = [];
+  const SpreadsheetApp = {
+    openById(id) {
+      assert.ok(locked);
+      assert.equal(id, "private");
+      return { getSheetByName(name) {
+        assert.equal(name, "問題回報");
+        return { getRange(row, column) {
+          if (column === 1) return { getValue: () => rows[row - 2][0] };
+          return { setDataValidation(rule) { validations.push({ row, column, ...rule }); } };
+        } };
+      } };
+    },
+    newDataValidation() {
+      const rule = {};
+      return {
+        requireValueInList(values, show) { Object.assign(rule, { values: [...values], show }); return this; },
+        setAllowInvalid(allow) { rule.allow = allow; return this; },
+        build() { return rule; },
+      };
+    },
+    flush() { assert.ok(locked); },
+  };
   const api = {
     get: () => ({ values: [columns, ...rows] }),
     append({ values: [row] }, id, range, options) {
@@ -23,10 +46,12 @@ function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
       assert.equal(options.valueInputOption, "RAW");
       assert.ok(options.includeValuesInResponse);
       rows.push([...row]);
-      return { updates: { updatedRows: 1, updatedData: { values: [row] } } };
+      return { updates: { updatedRange: range.split("!")[0] + `!A${rows.length + 1}:I${rows.length + 1}`,
+        updatedRows: 1, updatedData: { values: [row] } } };
     },
   };
   const run = vm.runInNewContext(source + "\ndoPost", {
+    SpreadsheetApp,
     Sheets: { Spreadsheets: { Values: api } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => "private" }) },
     Utilities: { formatDate: () => "2026-12-31 10:00:00" },
@@ -35,7 +60,7 @@ function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
     }) },
     ContentService: { MimeType: {}, createTextOutput: (json) => ({ setMimeType: () => JSON.parse(json) }) },
   });
-  return { rows, api, post(parameter) {
+  return { rows, api, validations, SpreadsheetApp, post(parameter) {
     const result = run({ parameter });
     assert.equal(locked, false);
     return result;
@@ -129,4 +154,26 @@ test("Invalid or mixed reports fail closed, burst limit still allows retries", (
   assert.ok(post(first).ok);
   assert.equal(rows.length, 20);
   assert.deepEqual(inbox().post({ ...submission(), kind: "report" }), { ok: false });
+});
+
+test("Report dropdown is strict on each inserted H cell and repaired by ID after sorting", () => {
+  const { post, rows, validations, SpreadsheetApp } = reports();
+  const rule = { column: 8, values: ["待處理", "處理中", "已修正", "無需處理"], show: true, allow: false };
+  assert.ok(post(report()).ok);
+  assert.deepEqual(validations, [{ row: 2, ...rule }]);
+  const item = report();
+  const flush = SpreadsheetApp.flush;
+  SpreadsheetApp.flush = () => { validations.pop(); throw new Error("validation failed"); };
+  assert.deepEqual(post(item), { ok: false });
+  assert.equal(validations.length, 1);
+  rows[1][7] = "已修正";
+  rows[1][8] = "keep";
+  rows.reverse();
+  SpreadsheetApp.flush = flush;
+  assert.ok(post(item).ok);
+  assert.deepEqual(validations[1], { row: 2, ...rule });
+  assert.ok(post(report()).ok);
+  assert.deepEqual(validations[2], { row: 4, ...rule });
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows[0].slice(7), ["已修正", "keep"]);
 });
