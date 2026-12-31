@@ -32,9 +32,13 @@ async function feedback(db, ids, voter, desired) {
 
 export default {
   async fetch(request, env) {
-    if (request.headers.get("Origin") !== env.SITE_ORIGIN) return new Response(null, { status: 403 });
+    const origin = request.headers.get("Origin");
+    if (!origin || (origin !== env.SITE_ORIGIN && origin !== env.PREVIEW_ORIGIN)) {
+      return new Response(null, { status: 403 });
+    }
     const headers = {
-      "Access-Control-Allow-Origin": env.SITE_ORIGIN,
+      "Access-Control-Allow-Origin": origin,
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "POST",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "600",

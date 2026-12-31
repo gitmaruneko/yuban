@@ -1,6 +1,9 @@
 // Set to the Worker origin (no trailing slash) after provisioning D1.
 const endpoint = "";
-const storageKey = "yuban.helpful.browser.v1:" + endpoint;
+const preview = location.origin === "https://gitmaruneko.github.io" &&
+  location.pathname.startsWith("/yuban-preview/");
+const api = preview ? "https://yuban-helpful-staging.yubanstudio.workers.dev" : endpoint;
+const storageKey = "yuban.helpful.browser.v1:" + api;
 const pending = new Map();
 
 function browserId() {
@@ -15,7 +18,7 @@ function browserId() {
 async function request(ids, voted) {
   const reading = voted === undefined;
   const payload = reading ? { ids } : { id: ids[0], voted };
-  const response = await fetch(endpoint + (reading ? "/counts" : "/vote"), {
+  const response = await fetch(api + (reading ? "/counts" : "/vote"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "omit",
@@ -66,8 +69,8 @@ export function helpfulButton(resource) {
   button.dataset.helpful = resource.id;
   button.title = "「" + resource.title + "」匿名回饋，再按一次可取消";
   button.setAttribute("aria-description", button.title);
-  button.disabled = !endpoint;
-  button.textContent = endpoint ? "👍 有幫助 …" : "👍 有幫助 · 暫停使用";
+  button.disabled = !api;
+  button.textContent = api ? "👍 有幫助 …" : "👍 有幫助 · 暫停使用";
   button.setAttribute("aria-disabled", "true");
   button.addEventListener("click", () => {
     if (pending.has(resource.id)) return;
@@ -81,7 +84,7 @@ export function helpfulButton(resource) {
 }
 
 export function refreshFeedback() {
-  if (!endpoint) return;
+  if (!api) return;
   const ids = Array.from(document.querySelectorAll("[data-helpful]"), b => b.dataset.helpful)
     .filter(id => !pending.has(id));
   for (let i = 0; i < ids.length; i += 100) update(ids.slice(i, i + 100));

@@ -27,7 +27,11 @@ test("Worker and D1 enforce desired state and validate IDs", async () => {
   assert.equal(options.headers.get("access-control-allow-origin"), site);
   assert.equal(options.headers.get("access-control-allow-methods"), "POST");
   assert.equal(options.headers.get("access-control-allow-credentials"), null);
-  const denied = await post("/counts", { ids }, "https://gitmaruneko.github.io");
+  const previewOrigin = "https://gitmaruneko.github.io";
+  const preview = await post("/counts", { ids }, previewOrigin);
+  assert.equal(preview.status, staging ? 200 : 403);
+  assert.equal(preview.headers.get("access-control-allow-origin"), staging ? previewOrigin : null);
+  const denied = await post("/counts", { ids }, "https://example.net");
   assert.equal(denied.status, 403);
   assert.equal(denied.headers.get("access-control-allow-origin"), null);
   const batch = await post("/counts", { ids: resources.slice(0, 100).map(r => r.id) });

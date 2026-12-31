@@ -140,7 +140,7 @@ GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與�
 
 ### 雲端 staging 驗證
 
-測試 Worker 與 D1 均名為 `yuban-helpful-staging`。本機專用設定為 `feedback/wrangler.staging.toml`，已排除於 Git。換機時由範例複製，填入 staging 的 Worker 名稱、database_name 與 database_id，保留 `http://127.0.0.1:8765` 來源，限流 namespace_id 依 READS、WRITES、NETWORK 順序為 82063711、82063712、82063713。頂層設定 `workers_dev = true`、`preview_urls = false`，另加 `[observability]` 區段設定 `enabled = false`。不得共用正式 D1 或限流器。
+測試 Worker 與 D1 均名為 `yuban-helpful-staging`。本機專用設定為 `feedback/wrangler.staging.toml`，已排除於 Git。換機時由範例複製，填入 staging 的 Worker 名稱、database_name 與 database_id，保留 `http://127.0.0.1:8765` 來源，並在 [vars] 區段設定 `PREVIEW_ORIGIN = "https://gitmaruneko.github.io"`，限流 namespace_id 依 READS、WRITES、NETWORK 順序為 82063711、82063712、82063713。頂層設定 `workers_dev = true`、`preview_urls = false`，另加 `[observability]` 區段設定 `enabled = false`。不得共用正式 D1 或限流器。
 
 1. 依本機測試步驟啟動靜態伺服器。略過本機 Wrangler，從根目錄在 PowerShell 執行下列指令，將帳戶子網域替換為實際值。測試使用隨機 UUID 寫入並取消測試票，會觸發限流。首次發布若預檢回 404，請先確認網址、部署狀態和來源，再重測。
 
@@ -150,7 +150,7 @@ GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與�
    Remove-Item Env:YUBAN_STAGING_API
    ```
 
-2. Playwright 只在測試瀏覽器替換 API 網址。一般瀏覽器與正式網站仍讀取原設定。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
+2. Playwright 只在測試瀏覽器替換 API 網址。[共用預覽站](https://gitmaruneko.github.io/yuban-preview/) 依來源與 /yuban-preview/ 路徑選用 staging API。正式站仍讀取原本的 endpoint。兩站共用 Origin，CORS 無法區分路徑。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
 3. 在 `feedback/` 執行 `npx wrangler@4 d1 execute yuban-helpful-staging --config wrangler.staging.toml --remote --command "SELECT COUNT(*) AS votes FROM helpful"` 核對前後總數。到 Cloudflare 儀表板核對用量，統計可能延遲。測試環境仍是公開 URL，CORS 只限制瀏覽器。停止測試時可在該 Worker 的 Domains & Routes 停用 workers.dev，保留 D1。
 4. 更新 staging 時，先以 `npx wrangler@4 whoami` 確認帳戶，核對設定與綁定後從 `feedback/` 執行 `npx wrangler@4 deploy --config wrangler.staging.toml --name yuban-helpful-staging`。不要把 OAuth 憑證或 API Token 放進網頁、設定檔或測試輸出。
 
