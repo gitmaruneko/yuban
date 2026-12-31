@@ -102,10 +102,16 @@ class LearningMaterialsTests(unittest.TestCase):
                 continue
             content = file_path.read_text(encoding="utf-8")
             with self.subTest(file=file_path):
+                self.assertIn("<title>育伴 YuBan｜學習素材</title>", content)
                 self.assertIn('<main id="learning-materials"', content)
                 self.assertIn('aria-current="page"', content)
                 self.assertIn('aria-label="主要導覽"', content)
-                self.assertIn('>回到育伴首頁</a>', content)
+                self.assertIn("<h1>學習素材</h1>", content)
+                self.assertIn("提供可直接下載、列印的學習單與活動素材。", content)
+                self.assertIn("<h2>一般學習單</h2>", content)
+                self.assertIn("<h2>節日主題學習單</h2>", content)
+                for removed in ("陪孩子一起練習", "選一份現在用得上的素材", "下載清單", "回到育伴首頁"):
+                    self.assertNotIn(removed, content)
                 for category in expected_categories:
                     self.assertIn(f"<summary>{category}</summary>", content)
 

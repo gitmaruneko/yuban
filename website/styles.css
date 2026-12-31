@@ -1360,8 +1360,7 @@ textarea::placeholder {
   padding-bottom: clamp(60px, 8vw, 112px);
 }
 
-.parenting-tools .page-intro,
-.learning-materials-intro {
+.parenting-tools .page-intro {
   padding: clamp(58px, 8vw, 96px) 0 54px;
   margin-bottom: 0;
 }
@@ -1416,37 +1415,23 @@ textarea::placeholder {
 /* Learning materials page */
 .learning-materials-page {
   min-height: calc(100vh - 72px);
-}
-
-.learning-materials-intro {
-  max-width: none;
-  background:
-    radial-gradient(circle at 86% 18%, rgba(217, 111, 85, 0.14), transparent 20rem),
-    linear-gradient(135deg, #f8f4ea 0%, #fbfaf6 62%, #f3eee5 100%);
-}
-
-.learning-materials-intro .page-shell {
-  position: relative;
+  padding: clamp(24px, 3vw, 40px) 0 64px;
 }
 
 .learning-materials-intro h1 {
-  max-width: 760px;
+  margin-bottom: 6px;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.3;
 }
 
-.learning-materials-intro h1 span {
-  color: var(--leaf);
+.learning-materials-intro p {
+  margin-bottom: 16px;
 }
 
-.page-intro-lead {
-  max-width: 640px;
-}
-
-.learning-materials-intro .button {
-  margin-top: 28px;
-}
-
-.learning-materials-content {
-  padding: clamp(52px, 7vw, 88px) 0 104px;
+.learning-materials-note {
+  margin-bottom: 16px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
 }
 
 .learning-materials-list {
@@ -1466,14 +1451,14 @@ textarea::placeholder {
   gap: 16px;
 }
 
-.learning-materials-column > h3 {
+.learning-materials-column > h2 {
   margin: 0;
   color: var(--ink);
   font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   font-size: 1.35rem;
 }
 
-.learning-materials-column > h3::before {
+.learning-materials-column > h2::before {
   display: inline-block;
   width: 8px;
   height: 8px;
