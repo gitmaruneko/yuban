@@ -1863,6 +1863,69 @@ textarea::placeholder {
   }
 }
 
-.submission-form [hidden] {
-  display: none;
+.receipt {
+  width: min(480px, 92vw);
+  padding: clamp(20px, 5vw, 32px);
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.receipt::backdrop {
+  background: rgba(20, 39, 32, 0.5);
+}
+
+.receipt h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 1.4rem;
+  color: var(--leaf-dark);
+}
+
+.receipt h2 span {
+  border-radius: 50%;
+  background: var(--leaf-pale);
+  width: 36px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.receipt small {
+  margin-left: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--gold-pale);
+  color: #704708;
+  font: 700 0.85rem/1.6 sans-serif;
+}
+
+.receipt dl {
+  max-height: 38vh;
+  overflow: auto;
+  padding: 16px;
+  background: var(--paper);
+  border-radius: var(--radius-sm);
+}
+
+.receipt dt {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.receipt dd {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.receipt dd + dt {
+  margin-top: 12px;
+}
+
+.receipt .button {
+  width: 100%;
 }

@@ -24,6 +24,7 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     assert.equal(await page.locator("h1").innerText(), "推薦育兒資源");
     assert.doesNotMatch(await page.locator("main").innerText(), /GitHub/);
     const form = page.locator("form");
+    const dialog = page.getByRole("dialog", { name: "送出成功 待審核" });
     const title = page.locator("#resourceTitle");
     const url = page.locator("#resourceUrl");
     const button = page.getByRole("button", { name: "送出推薦" });
@@ -83,12 +84,17 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
       respond = reply;
       await button.click();
       await status(failure);
+      assert.equal(await dialog.isVisible(), false);
       assert.equal(await reason.inputValue(), "測試原因");
       assert.ok(await button.isEnabled());
     }
     respond = (route) => route.fulfill({ json: { ok: true, id: payload(-1).id } });
     await button.click();
     await status(success);
+    assert.ok(await dialog.isVisible());
+    assert.deepEqual(await dialog.locator("dd").allTextContents(), [
+      "[TEST] 育伴", "https://example.org/page?a=1&b=2", "測試原因",
+    ]);
     assert.equal(requests.length, 6);
     assert.notEqual(payload(2).id, payload(0).id);
     assert.equal(payload(2).reason, "測試原因");
@@ -98,6 +104,19 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     assert.equal(page.context().pages().length, 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.equal(await title.inputValue(), "");
+    await dialog.getByRole("button", { name: "我知道了" }).click();
+    await dialog.waitFor({ state: "hidden" });
+    assert.ok(await button.evaluate((el) => el === document.activeElement));
+
+    const longUrl = "https://example.org/" + "a".repeat(250);
+    await title.fill("<b>第二筆</b>");
+    await url.fill(longUrl);
+    await button.click();
+    await dialog.waitFor();
+    assert.deepEqual(await dialog.locator("dd").allTextContents(), ["<b>第二筆</b>", longUrl, "未填寫"]);
+    assert.ok(await dialog.locator("dl").evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
 
     await page.goto(pageUrl + "?mode=report&title=Test&url=https://example.org");
     assert.equal(await title.inputValue(), "Test");

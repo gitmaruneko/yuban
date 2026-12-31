@@ -7,8 +7,8 @@
     <title>推薦育兒資源｜育伴 YuBan</title>
     <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="assets/favicon-16.png" type="image/png" sizes="16x16" />
-    <link rel="stylesheet" href="styles.css?v=20261231-3" />
-    <script defer src="submit.js?v=20261231-3"></script>
+    <link rel="stylesheet" href="styles.css?v=20261231-4" />
+    <script defer src="submit.js?v=20261231-4"></script>
   </head>
   <body>
     <a class="skip-link" href="#submissionForm">跳到提交表單</a>
@@ -131,6 +131,20 @@
         </div>
       </div>
     </main>
+
+    <dialog id="receipt" class="receipt" aria-labelledby="receiptTitle" aria-describedby="receiptMessage">
+      <h2 id="receiptTitle"><span aria-hidden="true">✓</span> 送出成功 <small>待審核</small></h2>
+      <p id="receiptMessage">已收到你的推薦，謝謝你分享！我們會確認資源內容，再決定是否收錄。</p>
+      <dl>
+        <dt>資源名稱</dt>
+        <dd id="receiptName"></dd>
+        <dt>資源網址</dt>
+        <dd id="receiptUrl"></dd>
+        <dt>推薦原因</dt>
+        <dd id="receiptReason"></dd>
+      </dl>
+      <button class="button primary" type="button" autofocus>我知道了</button>
+    </dialog>
 
     <footer class="site-footer">
       <div class="page-shell footer-inner">
