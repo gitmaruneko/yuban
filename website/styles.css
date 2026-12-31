@@ -906,10 +906,42 @@ textarea::placeholder {
   cursor: pointer;
 }
 
-.helpful[aria-pressed="true"],
-.helpful:enabled:hover {
+.detail-title-row .helpful[aria-pressed="true"],
+.detail-title-row .helpful:enabled:hover {
   background: var(--leaf-pale);
   border-color: var(--leaf);
+}
+
+.helpful-compact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.helpful-compact svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.helpful-compact:enabled:hover,
+.helpful-compact[aria-pressed="true"] {
+  color: #166b65;
+}
+
+.helpful-compact[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 .resource-actions a:focus-visible,
