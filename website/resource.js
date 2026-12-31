@@ -1,3 +1,4 @@
+import { helpfulButton, refreshFeedback } from "./helpful.mjs";
 const RESOURCE_DATA_URL = "data/sample-resources.json";
 
 function setText(selector, value) {
@@ -65,7 +66,6 @@ function renderRelatedResources(resources, currentResource) {
     setText("#detailSummary", resource.summary);
     setText("#detailAge", resource.age_label);
     setText("#detailTopic", resource.topic);
-    setText("#detailType", resource.type_label);
     setText("#detailSourceType", resource.source.type);
     setText("#detailCredibility", resource.credibility_note);
     setText("#detailNotice", resource.notice);
@@ -83,7 +83,7 @@ function renderRelatedResources(resources, currentResource) {
     });
 
     const sourceLink = document.querySelector("#originalSourceLink");
-    sourceLink.href = resource.url;
+    if (/^https?:\/\//i.test(resource.url)) sourceLink.href = resource.url;
     sourceLink.setAttribute("aria-label", `前往「${resource.source.name}」原始網站（另開新視窗）`);
 
     const reportLink = document.querySelector("#reportResource");
@@ -98,6 +98,8 @@ function renderRelatedResources(resources, currentResource) {
     renderRelatedResources(resources, resource);
     loading.hidden = true;
     content.hidden = false;
+    document.querySelector("#detailTitle").after(helpfulButton(resource));
+    refreshFeedback();
   } catch (caughtError) {
     console.error(caughtError);
     loading.hidden = true;

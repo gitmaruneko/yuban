@@ -14,17 +14,9 @@ class WebsiteStyleRegressionTests(unittest.TestCase):
             styles,
         )
 
-    def test_resource_list_item_contains_expanded_title_link(self):
+    def test_resource_title_does_not_cover_other_actions(self):
         styles = STYLES_PATH.read_text(encoding="utf-8")
-
-        self.assertIn(
-            ".resource-list-item {\n  position: relative;",
-            styles,
-        )
-        self.assertIn(
-            ".resource-title a::after {\n  position: absolute;",
-            styles,
-        )
+        self.assertNotRegex(styles, r"\.resource-title a::after\s*\{[^}]*position:\s*absolute")
 
 
 if __name__ == "__main__":

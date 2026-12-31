@@ -38,6 +38,8 @@ python tools/validate_resources.py
 
 ## 瀏覽器檢查
 
+資源直連與匿名投票使用本機 Worker、D1 和 Chrome，依 [README 的本機測試](README.md#本機測試) 執行。
+
 本地預覽請使用靜態伺服器，讓 JSON 能正常載入：
 
 ```sh
