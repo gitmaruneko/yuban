@@ -1,10 +1,10 @@
 const ISSUE_URL = "https://github.com/gitmaruneko/yuban/issues/new";
 
 function setReportMode(params) {
-  const isReport = params.get("mode") === "report";
-  if (!isReport) return;
-
-  document.querySelector("#submissionMode").value = "report";
+  document.querySelector("#reportDetails").hidden = false;
+  document.querySelector("#submissionReason").required = true;
+  document.querySelector("#privacyNote").textContent =
+    "GitHub Issue 是公開頁面。請勿提交任何可識別個人身分、醫療或家庭隱私的內容。";
   document.querySelector("#breadcrumbLabel").textContent = "回報資源問題";
   document.querySelector("#pageTitle").textContent = "回報連結或內容問題";
   document.querySelector("#pageDescription").textContent =
@@ -18,24 +18,23 @@ function setReportMode(params) {
   document.title = "回報資源問題｜育伴 YuBan";
 }
 
-function buildIssue(formData, mode) {
+function buildReportIssue(formData) {
   const title = formData.get("title").trim();
   const resourceUrl = formData.get("url").trim();
   const age = formData.get("age");
   const type = formData.get("type");
   const reason = formData.get("reason").trim();
-  const isReport = mode === "report";
 
-  const issueTitle = isReport ? `[資源回報] ${title}` : `[資源推薦] ${title}`;
+  const issueTitle = `[資源回報] ${title}`;
   const body = [
-    `## ${isReport ? "問題資源" : "推薦資源"}`,
+    "## 問題資源",
     "",
     `- 資源名稱：${title}`,
     `- 原始網址：${resourceUrl}`,
     `- 適用年齡：${age}`,
     `- 內容類型：${type}`,
     "",
-    `## ${isReport ? "問題說明" : "推薦原因"}`,
+    "## 問題說明",
     "",
     reason,
     "",
@@ -47,36 +46,109 @@ function buildIssue(formData, mode) {
   return `${ISSUE_URL}?${issueParams.toString()}`;
 }
 
+function validResourceUrl(value) {
+  if (!/^https?:\/\/[^/]/i.test(value) || /[\\\s]/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return Boolean(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+function fieldError(field) {
+  const value = field.value.trim();
+  if (!value) {
+    return { title: "請填寫資源名稱。", url: "請填寫資源網址。", reason: "請填寫問題說明。" }[field.name];
+  }
+  if (field.name === "url" && !validResourceUrl(value)) {
+    return "請輸入有效的 http 或 https 網址。";
+  }
+  return "";
+}
+
+function showError(field, message) {
+  const hint = document.getElementById(field.id + "Error");
+  hint.textContent = message;
+  hint.hidden = !message;
+  field.setAttribute("aria-invalid", String(Boolean(message)));
+}
+
+async function sendRecommendation(endpoint, data) {
+  const receiver = new URL(endpoint);
+  if (receiver.origin !== "https://script.google.com" || !/^\/macros\/s\/[\w-]+\/exec$/.test(receiver.pathname)) {
+    throw new Error("Missing Apps Script deployment");
+  }
+
+  const response = await fetch(receiver, {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body: new URLSearchParams(data),
+    credentials: "omit",
+    signal: AbortSignal.timeout(30000),
+  });
+  const receipt = response.ok && await response.json();
+  if (receipt.ok !== true || receipt.id !== data.id) {
+    throw new Error("Submission not confirmed");
+  }
+}
+
 (function initializeSubmissionForm() {
   const params = new URLSearchParams(window.location.search);
+  const isReport = params.get("mode") === "report";
+  if (isReport) setReportMode(params);
+
   const form = document.querySelector("#submissionForm");
   const status = document.querySelector("#formStatus");
-  setReportMode(params);
+  const button = document.querySelector("#submitButton");
+  let pending;
+  const required = form.querySelectorAll("[required]");
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("input", ({ target }) => {
+    if (target.required) showError(target, "");
+    if (!button.disabled) status.textContent = "";
+  });
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (button.disabled) return;
     status.textContent = "";
-
-    if (!form.reportValidity()) return;
-
-    const formData = new FormData(form);
-    const resourceUrl = formData.get("url").trim();
-    try {
-      const parsedUrl = new URL(resourceUrl);
-      if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error("Unsupported URL");
-    } catch (error) {
-      document.querySelector("#resourceUrl").setCustomValidity("請輸入有效的 http 或 https 網址");
-      document.querySelector("#resourceUrl").reportValidity();
+    status.classList.remove("is-error");
+    required.forEach((field) => showError(field, fieldError(field)));
+    const invalid = form.querySelector('[aria-invalid="true"]');
+    if (invalid) {
+      invalid.focus();
       return;
     }
 
-    document.querySelector("#resourceUrl").setCustomValidity("");
-    const mode = document.querySelector("#submissionMode").value;
-    status.textContent = "正在前往 GitHub；你仍可在送出前修改內容。";
-    window.location.assign(buildIssue(formData, mode));
-  });
+    const data = new FormData(form);
+    if (isReport) {
+      status.textContent = "正在前往 GitHub，你仍可在送出前修改內容。";
+      window.location.assign(buildReportIssue(data));
+      return;
+    }
 
-  document.querySelector("#resourceUrl").addEventListener("input", (event) => {
-    event.currentTarget.setCustomValidity("");
+    const fields = {
+      title: data.get("title").trim(),
+      url: data.get("url").trim(),
+      reason: data.get("reason").trim().replace(/\r\n?/g, "\n"),
+    };
+    for (const control of form.elements) control.disabled = true;
+    status.textContent = "送出中…";
+    try {
+      if (!pending || Object.keys(fields).some((key) => pending[key] !== fields[key])) {
+        pending = { ...fields, id: crypto.randomUUID() };
+      }
+      await sendRecommendation(form.dataset.endpoint, pending);
+      pending = null;
+      form.reset();
+      status.textContent = "已收到你的推薦，謝謝你分享！我們會確認資源內容，再決定是否收錄。";
+    } catch {
+      status.classList.add("is-error");
+      status.textContent = "目前無法送出，請稍後再試。";
+    } finally {
+      for (const control of form.elements) control.disabled = false;
+    }
   });
+  button.disabled = false;
 })();

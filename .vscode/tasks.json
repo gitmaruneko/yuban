@@ -12,7 +12,7 @@
       "label": "JavaScript unit tests",
       "type": "process",
       "command": "node",
-      "args": ["--test", "tests/search-utils.test.mjs"],
+      "args": ["--test", "tests/search-utils.test.mjs", "tests/recommendations.test.mjs"],
       "problemMatcher": []
     },
     {
