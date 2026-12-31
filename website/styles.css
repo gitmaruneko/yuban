@@ -867,9 +867,50 @@ textarea::placeholder {
 }
 
 .resource-title a::after {
-  position: absolute;
-  inset: 0;
-  content: "";
+  content: " ↗";
+  font-size: 0.8em;
+}
+
+.resource-actions,
+.resource-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.resource-list-item .resource-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.helpful {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--leaf-dark);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.helpful[aria-pressed="true"],
+.helpful:enabled:hover {
+  background: var(--leaf-pale);
+  border-color: var(--leaf);
+}
+
+.resource-actions a:focus-visible,
+.resource-title a:focus-visible,
+.helpful:focus-visible {
+  outline-color: var(--leaf-dark);
+}
+
+.helpful[aria-disabled="true"] {
+  color: var(--ink-soft);
+  cursor: default;
 }
 
 .resource-summary {

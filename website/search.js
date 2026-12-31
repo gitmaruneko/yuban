@@ -1,3 +1,4 @@
+import { helpfulButton, refreshFeedback } from "./helpful.mjs";
 import {
   filterResources,
   getVisibleResources,
@@ -35,6 +36,28 @@ function appendMetaItem(list, label, value) {
   list.append(item);
 }
 
+function resourceTitle(resource) {
+  const title = createElement("h3", "resource-title");
+  const link = createElement("a", "", resource.title);
+  if (/^https?:\/\//i.test(resource.url)) {
+    link.href = resource.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", resource.title + "（另開新分頁）");
+  }
+  title.append(link);
+  return title;
+}
+
+function resourceActions(resource) {
+  const actions = createElement("div", "resource-actions");
+  const detailLink = createElement("a", "detail-link", "查看詳情");
+  detailLink.href = `resource.html?id=${encodeURIComponent(resource.id)}`;
+  detailLink.setAttribute("aria-label", `查看詳情：「${resource.title}」`);
+  actions.append(detailLink, helpfulButton(resource));
+  return actions;
+}
+
 function renderResourceCard(resource) {
   const article = createElement("article", "resource-card");
   const top = createElement("div", "resource-card-top");
@@ -43,11 +66,7 @@ function renderResourceCard(resource) {
   const statusBadge = createElement("span", `status-badge ${status.className}`, status.label);
   top.append(topic, statusBadge);
 
-  const title = createElement("h3", "resource-title");
-  const titleLink = createElement("a", "", resource.title);
-  titleLink.href = `resource.html?id=${encodeURIComponent(resource.id)}`;
-  title.append(titleLink);
-
+  const title = resourceTitle(resource);
   const summary = createElement("p", "resource-summary", resource.summary);
   const meta = createElement("dl", "resource-meta");
   appendMetaItem(meta, "適用", resource.age_label);
@@ -62,10 +81,7 @@ function renderResourceCard(resource) {
 
   const footer = createElement("div", "resource-card-footer");
   const sourceType = createElement("span", "source-type", resource.source.type);
-  const detailLink = createElement("a", "detail-link", "查看育伴詳情");
-  detailLink.href = `resource.html?id=${encodeURIComponent(resource.id)}`;
-  detailLink.setAttribute("aria-label", `查看「${resource.title}」的育伴詳情`);
-  footer.append(sourceType, detailLink);
+  footer.append(sourceType, resourceActions(resource));
 
   article.append(top, title, summary, meta, tags, footer);
   return article;
@@ -74,11 +90,7 @@ function renderResourceCard(resource) {
 function renderResourceListItem(resource) {
   const article = createElement("article", "resource-list-item");
   const status = getStatus(resource);
-  const title = createElement("h3", "resource-title");
-  const titleLink = createElement("a", "", resource.title);
-  titleLink.href = `resource.html?id=${encodeURIComponent(resource.id)}`;
-  title.append(titleLink);
-
+  const title = resourceTitle(resource);
   const summary = createElement("p", "resource-summary", resource.summary);
   const meta = createElement("dl", "resource-list-meta");
   appendMetaItem(meta, "適用", resource.age_label);
@@ -90,7 +102,7 @@ function renderResourceListItem(resource) {
     createElement("dd", `status-badge ${status.className}`, status.label),
   );
   meta.append(statusItem);
-  article.append(title, summary, meta);
+  article.append(title, summary, meta, resourceActions(resource));
   return article;
 }
 
@@ -283,6 +295,7 @@ async function loadSearchEngine() {
           viewMode === "list" ? renderResourceListItem(resource) : renderResourceCard(resource),
         ),
       );
+      refreshFeedback();
       resultsSummary.textContent = state.query
         ? `顯示 ${visibleResults.length} / ${results.length} 筆與「${state.query}」相關的資源`
         : `顯示 ${visibleResults.length} / ${results.length} 筆資源`;

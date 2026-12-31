@@ -1,0 +1,127 @@
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { chromium, devices } = require("playwright");
+const resources = require("../website/data/sample-resources.json");
+
+const site = "http://127.0.0.1:8765";
+const api = "http://127.0.0.1:8787";
+
+test("local Worker and D1 enforce desired state and validate IDs", async () => {
+  const browser = crypto.randomUUID();
+  const id = resources[0].id;
+  const ids = resources.slice(0, 2).map(resource => resource.id);
+  const post = (path, body, origin = site) => fetch(api + path, {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ browser, ...body }),
+  });
+  const count = async () => (await (await post("/counts", { ids })).json()).find(r => r.id === id);
+  const before = await count();
+  assert.equal(before.voted, false);
+  const vote = voted => post("/vote", { id, voted });
+  const replies = await Promise.all([vote(true), vote(true)]);
+  for (const reply of replies) assert.equal(reply.status, 200);
+  assert.deepEqual(await count(), { id, total: before.total + 1, voted: true });
+  const other = await post("/counts", { ids: [id], browser: crypto.randomUUID() });
+  assert.deepEqual(await other.json(), [{ id, total: before.total + 1, voted: false }]);
+  await vote(false);
+  await vote(false);
+  assert.deepEqual(await count(), before);
+  // Allow for a rate-limit window boundary during the burst.
+  let status;
+  for (let i = 0; i < 41; i++) {
+    status = (await vote(false)).status;
+    if (status !== 200) break;
+  }
+  assert.equal(status, 429);
+  assert.equal((await post("/vote", { id: "unknown", voted: true })).status, 400);
+  assert.equal((await post("/vote", { id, voted: "false" })).status, 400);
+  assert.equal((await post("/counts", { ids, browser: "invalid" })).status, 400);
+  assert.equal((await post("/counts", { ids }, "https://example.org")).status, 403);
+});
+
+for (const device of ["Desktop Chrome", "Pixel 5"]) {
+  test(device + " feedback and navigation", async t => {
+    const browser = await chromium.launch({ channel: "chrome" });
+    t.after(() => browser.close());
+    const page = await browser.newPage(devices[device]);
+    page.setDefaultTimeout(6000);
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("**/helpful.mjs", async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/const endpoint = ".*";/, 'const endpoint = "' + api + '";');
+      await route.fulfill({ response, body });
+    });
+    const batches = [];
+    page.on("request", request => {
+      if (request.url() === api + "/counts" && request.method() === "POST")
+        batches.push(request.postDataJSON().ids);
+    });
+    await page.goto(site);
+    const first = page.locator("#resultsGrid article").first();
+    const title = first.locator("h3 a");
+    const firstDetails = await first.locator(".detail-link").evaluate(link => link.href);
+    const resource = resources.find(
+      r => r.id === new URL(firstDetails).searchParams.get("id"));
+    const button = first.locator(".helpful");
+    const state = (pressed, root = first) =>
+      root.locator('.helpful[aria-pressed="' + pressed + '"]').waitFor();
+    await state(false);
+    assert.equal(batches.length, 1);
+    assert.equal(batches[0].length, 24);
+    const total = Number((await button.innerText()).match(/\d+/)[0]);
+    await page.context().route(new URL(resource.url).href, route => route.fulfill({ body: "source" }));
+    for (const view of ["list", "cards"]) {
+      if (view === "cards") await page.locator('[data-view="cards"]').click();
+      await state(view === "cards");
+      assert.equal(await title.getAttribute("href"), resource.url);
+      assert.equal(await title.getAttribute("target"), "_blank");
+      assert.equal(await title.getAttribute("rel"), "noopener noreferrer");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const [popup] = await Promise.all([page.waitForEvent("popup"), title.press("Enter")]);
+      await popup.waitForLoadState();
+      assert.equal(popup.url(), new URL(resource.url).href);
+      assert.equal(await popup.evaluate(() => window.opener), null);
+      await popup.close();
+      await state(view === "cards");
+      if (view === "list") {
+        await button.press("Space");
+        await state(true);
+      }
+      assert.ok((await button.innerText()).includes(String(total + 1)));
+    }
+    await page.reload();
+    await state(true);
+    await first.locator(".detail-link").press("Enter");
+    await page.waitForURL(firstDetails);
+    await state(true, page);
+    assert.equal(await page.locator("#detailTitle").innerText(), resource.title);
+    await page.locator(".helpful").press("Enter");
+    await state(false, page);
+    assert.equal(await page.locator(".helpful").innerText(), "👍 有幫助 " + total);
+    await page.goBack();
+    await state(false);
+    await page.route(api + "/vote", route => route.fulfill({ status: 503 }));
+    await button.click();
+    await first.getByText(/重新查詢/).waitFor();
+    assert.equal(await button.getAttribute("aria-pressed"), null);
+    await button.click();
+    await state(false);
+    await page.locator("#loadMore").click();
+    assert.equal(await page.locator("#resultsGrid article").count(), 48);
+    await page.locator("#q").fill(resource.title);
+    await page.waitForFunction(() => document.querySelectorAll("#resultsGrid article").length === 1);
+    await page.locator("#topic-filter").selectOption({ label: resource.topic }, { force: true });
+    assert.equal(await title.innerText(), resource.title);
+
+    await page.route(api + "/counts", route => route.abort());
+    await page.reload();
+    await first.getByText(/重新查詢/).waitFor();
+    assert.equal(await title.getAttribute("href"), resource.url);
+    await page.locator(".materials-link").click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"), page.locator("a[download]").first().click(),
+    ]);
+    assert.match(download.suggestedFilename(), /\.zip$/);
+    assert.equal(await download.failure(), null);
+  });
+}

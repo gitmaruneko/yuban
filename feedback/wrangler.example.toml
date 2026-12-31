@@ -1,0 +1,26 @@
+name = "yuban-helpful"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+
+[vars]
+SITE_ORIGIN = "http://127.0.0.1:8765"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yuban-helpful"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[ratelimits]]
+name = "READS"
+namespace_id = "7101"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "WRITES"
+namespace_id = "7102"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "NETWORK"
+namespace_id = "7103"
+simple = { limit = 300, period = 60 }

@@ -105,3 +105,41 @@ To update skills:
 ```bash
 npx skills@latest update
 ```
+
+## 資源直連與「有幫助」
+
+列表、卡片的標題在新分頁開啟原始網站。「查看詳情」留在育伴。按 👍 有幫助 可投票，再按一次可取消。票數只表示匿名回饋，不代表人數，不參與搜尋或推薦排序。
+
+### 資料與權限
+
+GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與受限制的 Google Sheet，投票完全獨立，無須調整 Google 權限。詳見[架構決策](docs/adr/0003-resource-feedback.md)。
+
+- [Worker](feedback/worker.mjs) 打包時從公開 JSON 取得允許的資源 ID。瀏覽器用 localStorage 保存隨機 UUID v4，依 Worker 網址區分。請求不傳送 Cookie、來源頁路徑、姓名、Email 或孩子資料。請勿記錄請求本文。
+- [D1 表 helpful](feedback/schema.sql) 每筆有效票只存 `resource_id` 和 `voter`（UUID 的 SHA-256 雜湊），兩欄合成主鍵。同一識別碼的投票可以關聯，無自動到期，取消即刪除。清除瀏覽資料、換裝置或無痕模式可能再次計票，也可能無法撤回舊票。禁止儲存時回饋無法使用。
+- JSON POST `/counts` 傳入 `{browser, ids}`（每批 1–100 個不重複 ID），`/vote` 傳入 `{browser, id, voted}`（布林目標值）。兩者回傳 `[{id, total, voted}]`。寫入與讀回在同一交易內完成。重新整理、切換檢視、回到分頁時查詢最新結果。逾時或錯誤顯示「重新查詢」，未知票數留空。
+- 每分鐘每識別碼限 120 次查詢、20 次寫入。另以 Cloudflare 提供的連線 IP 雜湊作每分鐘 300 次的限流鍵，不寫入 D1。超限回傳 429。[限流器](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) 在各節點分別近似計數，共用網路可能受影響。Origin 檢查無法阻止偽造用戶端，GitHub Pages 同一網域的不同路徑也共用來源。請將測試與正式資料庫分開。
+
+### 成本
+
+小規模可從免費方案開始。[Workers](https://developers.cloudflare.com/workers/platform/pricing/) 每日 10 萬次請求，[D1](https://developers.cloudflare.com/d1/platform/pricing/) 每日讀取 500 萬列、寫入 10 萬列，總儲存 5 GB。預檢也會增加請求量，批次統計會讀取符合條件的票列，一次查詢可能耗用多列。請監看帳戶使用量，超出免費額度可能暫停服務。升級前確認官方最新費率。
+
+### 本機測試
+
+使用 Node.js 24、Chrome、可由 Node 載入的 Playwright 與 Wrangler 4。可在專案外的工具目錄安裝 Playwright 並把 NODE_PATH 指向其 node_modules。先執行 [TESTING.md](TESTING.md) 的完整自動檢查，再從專案根目錄分別開啟三個終端機。
+
+1. 啟動網站 `python -m http.server 8765 --bind 127.0.0.1 --directory website`。
+2. 在第二個終端機執行以下指令，僅使用本機 D1。
+
+   ```sh
+   cd feedback
+   npx wrangler@4 d1 execute DB --config wrangler.example.toml --local --file schema.sql
+   npx wrangler@4 dev --config wrangler.example.toml --local --port 8787
+   ```
+
+3. 執行 `node --test tests/helpful.browser.cjs tests/submission.browser.cjs`。測試只在瀏覽器攔截模組設定，接到本機 Worker，驗證並行重送、取消、限流、重新整理、鍵盤、外連、故障及下載。手動測試可暫將 [helpful.mjs](website/helpful.mjs) 的 endpoint 設為 `http://127.0.0.1:8787`，開啟 `http://127.0.0.1:8765/`。不要提交本機網址。
+
+### 日後啟用服務
+
+1. 準備 Cloudflare 帳戶，在 `feedback/` 下執行 `npx wrangler@4 login`，再執行 `npx wrangler@4 d1 create yuban-helpful`。將 [wrangler.example.toml](feedback/wrangler.example.toml) 複製為已忽略的 `wrangler.toml`。填入新 database_id，確認 DB 綁定、Worker 名稱與三個未和其他服務共用的限流 namespace_id。SITE_ORIGIN 填前端來源，例如 `https://gitmaruneko.github.io`，不含路徑及結尾斜線。
+2. 核對目標資料庫後執行 `npx wrangler@4 d1 execute DB --remote --file schema.sql`，再執行 `npx wrangler@4 deploy`。此步會發布 Worker。管理憑證只留在部署環境。
+3. 將 Worker 的 HTTPS 網址（無結尾斜線）填入 `website/helpful.mjs` 的 endpoint。留空時顯示「暫停使用」且不送出請求。先在預覽環境確認，再按原流程發布 Pages。之後公開資源 ID 有增刪時須同步重新部署 Worker，否則含未知 ID 的整批查詢會失敗。移除資源不會自動刪除歷史票，請勿重用 ID。
