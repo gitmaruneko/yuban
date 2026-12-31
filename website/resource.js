@@ -89,6 +89,7 @@ function renderRelatedResources(resources, currentResource) {
     const reportLink = document.querySelector("#reportResource");
     const reportParams = new URLSearchParams({
       mode: "report",
+      resourceId: resource.id,
       title: resource.title,
       url: resource.url,
     });

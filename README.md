@@ -38,7 +38,7 @@ https://yubanstudio.com/
 
 ```bash
 python -m unittest discover -s tests -v
-node --test tests/search-utils.test.mjs
+node --test tests/search-utils.test.mjs tests/recommendations.test.mjs
 python tools/validate_resources.py
 ```
 
@@ -112,7 +112,7 @@ npx skills@latest update
 
 ### 資料與權限
 
-GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與受限制的 Google Sheet，投票完全獨立，無須調整 Google 權限。詳見[架構決策](docs/adr/0003-resource-feedback.md)。
+GitHub Pages 仍只發布 `website/`。推薦和問題回報共用 Apps Script 與受限制的 Google Sheet，分頁收件。詳見[後端先行的部署步驟](website/README.md#問題回報上線順序)。匿名投票完全獨立，無須調整 Google 權限。詳見[架構決策](docs/adr/0003-resource-feedback.md)。
 
 - [Worker](feedback/worker.mjs) 打包時從公開 JSON 取得允許的資源 ID。瀏覽器用 localStorage 保存隨機 UUID v4，依 Worker 網址區分。請求不傳送 Cookie、來源頁路徑、姓名、Email 或孩子資料。請勿記錄請求本文。
 - [D1 表 helpful](feedback/schema.sql) 每筆有效票只存 `resource_id` 和 `voter`（UUID 的 SHA-256 雜湊），兩欄合成主鍵。同一識別碼的投票可以關聯，無自動到期，取消即刪除。清除瀏覽資料、換裝置或無痕模式可能再次計票，也可能無法撤回舊票。禁止儲存時回饋無法使用。
