@@ -7,7 +7,7 @@
     <title>資源詳情｜育伴 YuBan</title>
     <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="assets/favicon-16.png" type="image/png" sizes="16x16" />
-    <link rel="stylesheet" href="styles.css?v=20261231-3" />
+    <link rel="stylesheet" href="styles.css?v=20261231-ui1" />
     <script type="module" src="resource.js?v=20261231-4"></script>
   </head>
   <body>
@@ -48,18 +48,35 @@
 
         <div id="detailContent" hidden>
           <div class="detail-layout">
-            <article class="detail-article">
-              <header class="detail-header">
-                <div class="detail-kickers">
-                  <span id="detailTopicGroup" class="topic-label"></span>
-                  <span id="detailStatus" class="status-badge"></span>
-                </div>
-                <div class="detail-title-row">
-                  <h1 id="detailTitle" class="detail-title"></h1>
-                </div>
-                <p id="detailSummary" class="detail-summary"></p>
-              </header>
+            <header class="detail-header">
+              <div class="detail-kickers">
+                <span id="detailTopicGroup" class="topic-label"></span>
+                <span id="detailStatus" class="status-badge"></span>
+              </div>
+              <div class="detail-title-row">
+                <h1 id="detailTitle" class="detail-title"></h1>
+              </div>
+              <p id="detailSummary" class="detail-summary"></p>
+            </header>
 
+            <aside class="detail-sidebar" aria-labelledby="original-source-title">
+              <h2 id="original-source-title">原始來源</h2>
+              <p id="detailSourceName" class="source-name-large"></p>
+              <a
+                id="originalSourceLink"
+                class="button primary external-button"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+              >前往原始網站</a>
+              <p class="sidebar-disclaimer">
+                即將離開育伴。外部網站內容與隱私政策由原始來源負責，重要資訊請確認其更新日期。
+              </p>
+              <p id="reviewedAt" class="sidebar-disclaimer"></p>
+              <a id="reportResource" class="report-link" href="submit.html?mode=report">回報連結或內容問題</a>
+            </aside>
+
+            <article class="detail-article">
               <section class="detail-section" aria-labelledby="resource-info-title">
                 <h2 id="resource-info-title">這份資源適合誰？</h2>
                 <dl class="detail-meta-grid">
@@ -88,23 +105,6 @@
                 </div>
               </section>
             </article>
-
-            <aside class="detail-sidebar" aria-labelledby="original-source-title">
-              <h2 id="original-source-title">原始來源</h2>
-              <p id="detailSourceName" class="source-name-large"></p>
-              <a
-                id="originalSourceLink"
-                class="button primary external-button"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-              >前往原始網站</a>
-              <p class="sidebar-disclaimer">
-                即將離開育伴。外部網站內容與隱私政策由原始來源負責，重要資訊請確認其更新日期。
-              </p>
-              <p id="reviewedAt" class="sidebar-disclaimer"></p>
-              <a id="reportResource" class="report-link" href="submit.html?mode=report">回報連結或內容問題</a>
-            </aside>
           </div>
 
           <section class="related-section" aria-labelledby="related-title">
