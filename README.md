@@ -4,7 +4,7 @@ Helping parents find trustworthy knowledge and practical tools for raising child
 
 [![GitHub Pages 部署狀態](https://github.com/gitmaruneko/yuban/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/gitmaruneko/yuban/actions/workflows/deploy-pages.yml)
 
-[前往 YuBan 正式網站](https://gitmaruneko.github.io/yuban/)
+[前往 YuBan 正式網站](https://yubanstudio.com/)
 
 ## 專案快照
 
@@ -24,7 +24,7 @@ Pull Request 合併到 `main` 後，工作流程會再次執行完整檢查，�
 
 目前部署網址：
 
-https://gitmaruneko.github.io/yuban/
+https://yubanstudio.com/
 
 ---
 
@@ -150,7 +150,7 @@ GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與�
    Remove-Item Env:YUBAN_STAGING_API
    ```
 
-2. Playwright 只在測試瀏覽器替換 API 網址。[共用預覽站](https://gitmaruneko.github.io/yuban-preview/) 依來源與 /yuban-preview/ 路徑選用 staging API。正式站僅在 `https://gitmaruneko.github.io/yuban/` 下選用 productionApi。兩站共用 Origin，CORS 無法區分路徑。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
+2. Playwright 只在測試瀏覽器替換 API 網址。[共用預覽站](https://gitmaruneko.github.io/yuban-preview/) 依來源與 /yuban-preview/ 路徑選用 staging API。正式站僅在 `https://yubanstudio.com/` 下選用 productionApi。正式 Worker 僅允許轉址後的自訂網域，預覽 Worker 只允許本機與 GitHub Pages 來源。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
 3. 在 `feedback/` 執行 `npx wrangler@4 d1 execute yuban-helpful-staging --config wrangler.staging.toml --remote --command "SELECT COUNT(*) AS votes FROM helpful"` 核對前後總數。到 Cloudflare 儀表板核對用量，統計可能延遲。測試環境仍是公開 URL，CORS 只限制瀏覽器。停止測試時可在該 Worker 的 Domains & Routes 停用 workers.dev，保留 D1。
 4. 更新 staging 時，先以 `npx wrangler@4 whoami` 確認帳戶，核對設定與綁定後從 `feedback/` 執行 `npx wrangler@4 deploy --config wrangler.staging.toml --name yuban-helpful-staging`。不要把 OAuth 憑證或 API Token 放進網頁、設定檔或測試輸出。
 
@@ -158,7 +158,7 @@ GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與�
 
 正式 Worker 和 D1 均為 `yuban-helpful`，限流 namespace_id 依序為 7101、7102、7103。正式設定檔 `feedback/wrangler.toml` 會被 Wrangler 自動讀取，測試請明確指定測試設定檔。以下為首次建立流程，既有服務更新請沿用原 D1。
 
-1. 準備 Cloudflare 帳戶，在 `feedback/` 下執行 `npx wrangler@4 login`，再執行 `npx wrangler@4 d1 create yuban-helpful`。將 [wrangler.example.toml](feedback/wrangler.example.toml) 複製為已忽略的 `wrangler.toml`。填入新 database_id，確認 DB 綁定、Worker 名稱與三個未和其他服務共用的限流 namespace_id。SITE_ORIGIN 填前端來源，例如 `https://gitmaruneko.github.io`，不含路徑及結尾斜線。
+1. 準備 Cloudflare 帳戶，在 `feedback/` 下執行 `npx wrangler@4 login`，再執行 `npx wrangler@4 d1 create yuban-helpful`。將 [wrangler.example.toml](feedback/wrangler.example.toml) 複製為已忽略的 `wrangler.toml`。填入新 database_id，確認 DB 綁定、Worker 名稱與三個未和其他服務共用的限流 namespace_id。SITE_ORIGIN 填前端來源，即 `https://yubanstudio.com`，不含路徑及結尾斜線。
 2. 核對目標資料庫後執行 `npx wrangler@4 d1 execute DB --remote --file schema.sql`，再執行 `npx wrangler@4 deploy`。此步會發布 Worker。管理憑證只留在部署環境。
 3. 將 Worker 的 HTTPS 網址（無結尾斜線）填入 `website/helpful.mjs` 的 productionApi。留空時顯示「暫停使用」且不送出請求。先在預覽環境確認，再按原流程發布 Pages。之後公開資源 ID 有增刪時須同步重新部署 Worker，否則含未知 ID 的整批查詢會失敗。移除資源不會自動刪除歷史票，請勿重用 ID。
 
