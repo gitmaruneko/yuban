@@ -1,4 +1,4 @@
-import { helpfulButton, refreshFeedback } from "./helpful.mjs";
+import { helpfulButton, refreshFeedback } from "./helpful.mjs?v=20261231-4";
 const RESOURCE_DATA_URL = "data/sample-resources.json";
 
 function setText(selector, value) {

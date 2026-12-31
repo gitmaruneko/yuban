@@ -4,10 +4,10 @@ const productionApi = "https://yuban-helpful.yubanstudio.workers.dev";
 const stagingApi = "https://yuban-helpful-staging.yubanstudio.workers.dev";
 
 function feedbackOrigin() {
-  if (location.origin !== "https://gitmaruneko.github.io") return endpoint;
-  if (location.pathname.startsWith("/yuban-preview/")) return stagingApi;
-  if (location.pathname.startsWith("/yuban/")) return productionApi;
-  return "";
+  if (location.origin === "https://yubanstudio.com") return productionApi;
+  if (location.origin === "https://gitmaruneko.github.io" &&
+      location.pathname.startsWith("/yuban-preview/")) return stagingApi;
+  return endpoint;
 }
 
 const api = feedbackOrigin();

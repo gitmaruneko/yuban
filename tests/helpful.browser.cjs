@@ -72,7 +72,7 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     const page = await browser.newPage(devices[device]);
     page.setDefaultTimeout(staging ? 15000 : 6000);
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
-    await page.route("**/helpful.mjs", async route => {
+    await page.route(/\/helpful\.mjs(\?.*)?$/, async route => {
       const response = await route.fetch();
       const body = (await response.text()).replace(/const endpoint = ".*";/, 'const endpoint = "' + api + '";');
       await route.fulfill({ response, body });
@@ -157,3 +157,37 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     assert.equal(await download.failure(), null);
   });
 }
+
+test("only the live custom domain uses production feedback", async t => {
+  const chrome = await chromium.launch({ channel: "chrome" });
+  t.after(() => chrome.close());
+  const page = await chrome.newPage();
+  const requests = [];
+  // Simulate each public URL with local code and intercept all network traffic.
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/helpful.mjs") {
+      return route.fulfill({ path: require.resolve("../website/helpful.mjs"), contentType: "text/javascript" });
+    }
+    if (url.pathname === "/counts") {
+      requests.push(url.origin);
+      return route.abort();
+    }
+    return route.fulfill({ contentType: "text/html", body: `
+      <script type="module">
+        import { helpfulButton, refreshFeedback } from "/helpful.mjs";
+        document.body.append(helpfulButton({id:"sample",title:"Example"}));
+        refreshFeedback();
+      </script>` });
+  });
+  for (const [url, expected] of [
+    ["https://yubanstudio.com/", "https://yuban-helpful.yubanstudio.workers.dev"],
+    ["https://gitmaruneko.github.io/yuban-preview/", "https://yuban-helpful-staging.yubanstudio.workers.dev"],
+    ["https://gitmaruneko.github.io/yuban/", null],
+  ]) {
+    requests.length = 0;
+    await page.goto(url, { waitUntil: "networkidle" });
+    assert.equal(await page.locator(".helpful").isDisabled(), !expected);
+    assert.deepEqual(requests, expected ? [expected] : []);
+  }
+});
