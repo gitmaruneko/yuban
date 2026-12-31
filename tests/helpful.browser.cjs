@@ -121,6 +121,12 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     await page.waitForURL(firstDetails);
     await state(true, page);
     assert.equal(await page.locator("#detailTitle").innerText(), resource.title);
+    const heading = await page.locator("#detailTitle").boundingBox();
+    const feedback = await page.locator(".helpful").boundingBox();
+    assert.ok(feedback.x >= heading.x + heading.width - 1);
+    assert.ok(Math.abs(feedback.y + feedback.height / 2 - heading.y - heading.height / 2) < 2);
+    assert.equal(await page.getByText("內容形式", { exact: true }).count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.locator(".helpful").press("Enter");
     await state(false, page);
     assert.equal(await page.locator(".helpful").innerText(), "👍 有幫助 " + total);

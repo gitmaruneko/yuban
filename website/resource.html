@@ -7,8 +7,8 @@
     <title>資源詳情｜育伴 YuBan</title>
     <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="assets/favicon-16.png" type="image/png" sizes="16x16" />
-    <link rel="stylesheet" href="styles.css?v=20261231-2" />
-    <script type="module" src="resource.js"></script>
+    <link rel="stylesheet" href="styles.css?v=20261231-3" />
+    <script type="module" src="resource.js?v=20261231-3"></script>
   </head>
   <body>
     <a class="skip-link" href="#resourceDetail">跳到資源詳情</a>
@@ -54,7 +54,9 @@
                   <span id="detailTopicGroup" class="topic-label"></span>
                   <span id="detailStatus" class="status-badge"></span>
                 </div>
-                <h1 id="detailTitle" class="detail-title"></h1>
+                <div class="detail-title-row">
+                  <h1 id="detailTitle" class="detail-title"></h1>
+                </div>
                 <p id="detailSummary" class="detail-summary"></p>
               </header>
 
@@ -63,12 +65,11 @@
                 <dl class="detail-meta-grid">
                   <div><dt>適用年齡</dt><dd id="detailAge"></dd></div>
                   <div><dt>主題</dt><dd id="detailTopic"></dd></div>
-                  <div><dt>內容形式</dt><dd id="detailType"></dd></div>
                   <div><dt>提供方類型</dt><dd id="detailSourceType"></dd></div>
                 </dl>
               </section>
 
-              <section class="detail-section" aria-labelledby="tags-title">
+              <section class="detail-section detail-tags" aria-labelledby="tags-title">
                 <h2 id="tags-title">內容關鍵字</h2>
                 <ul id="detailTags" class="tag-list"></ul>
               </section>

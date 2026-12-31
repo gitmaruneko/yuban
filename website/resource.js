@@ -66,7 +66,6 @@ function renderRelatedResources(resources, currentResource) {
     setText("#detailSummary", resource.summary);
     setText("#detailAge", resource.age_label);
     setText("#detailTopic", resource.topic);
-    setText("#detailType", resource.type_label);
     setText("#detailSourceType", resource.source.type);
     setText("#detailCredibility", resource.credibility_note);
     setText("#detailNotice", resource.notice);
@@ -99,7 +98,7 @@ function renderRelatedResources(resources, currentResource) {
     renderRelatedResources(resources, resource);
     loading.hidden = true;
     content.hidden = false;
-    document.querySelector("#detailSummary").after(helpfulButton(resource));
+    document.querySelector("#detailTitle").after(helpfulButton(resource));
     refreshFeedback();
   } catch (caughtError) {
     console.error(caughtError);
