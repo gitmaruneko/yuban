@@ -101,6 +101,9 @@ async function sendRecommendation(endpoint, data) {
   const form = document.querySelector("#submissionForm");
   const status = document.querySelector("#formStatus");
   const button = document.querySelector("#submitButton");
+  const dialog = document.querySelector("#receipt");
+  dialog.querySelector("button").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => button.focus());
   let pending;
   const required = form.querySelectorAll("[required]");
 
@@ -140,15 +143,21 @@ async function sendRecommendation(endpoint, data) {
         pending = { ...fields, id: crypto.randomUUID() };
       }
       await sendRecommendation(form.dataset.endpoint, pending);
-      pending = null;
-      form.reset();
-      status.textContent = "已收到你的推薦，謝謝你分享！我們會確認資源內容，再決定是否收錄。";
     } catch {
       status.classList.add("is-error");
       status.textContent = "目前無法送出，請稍後再試。";
+      return;
     } finally {
       for (const control of form.elements) control.disabled = false;
     }
+
+    pending = null;
+    form.reset();
+    status.textContent = "";
+    dialog.querySelector("#receiptName").textContent = fields.title;
+    dialog.querySelector("#receiptUrl").textContent = fields.url;
+    dialog.querySelector("#receiptReason").textContent = fields.reason || "未填寫";
+    dialog.showModal();
   });
   button.disabled = false;
 })();
