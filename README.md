@@ -150,17 +150,19 @@ GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與�
    Remove-Item Env:YUBAN_STAGING_API
    ```
 
-2. Playwright 只在測試瀏覽器替換 API 網址。[共用預覽站](https://gitmaruneko.github.io/yuban-preview/) 依來源與 /yuban-preview/ 路徑選用 staging API。正式站仍讀取原本的 endpoint。兩站共用 Origin，CORS 無法區分路徑。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
+2. Playwright 只在測試瀏覽器替換 API 網址。[共用預覽站](https://gitmaruneko.github.io/yuban-preview/) 依來源與 /yuban-preview/ 路徑選用 staging API。正式站僅在 `https://gitmaruneko.github.io/yuban/` 下選用 productionApi。兩站共用 Origin，CORS 無法區分路徑。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
 3. 在 `feedback/` 執行 `npx wrangler@4 d1 execute yuban-helpful-staging --config wrangler.staging.toml --remote --command "SELECT COUNT(*) AS votes FROM helpful"` 核對前後總數。到 Cloudflare 儀表板核對用量，統計可能延遲。測試環境仍是公開 URL，CORS 只限制瀏覽器。停止測試時可在該 Worker 的 Domains & Routes 停用 workers.dev，保留 D1。
 4. 更新 staging 時，先以 `npx wrangler@4 whoami` 確認帳戶，核對設定與綁定後從 `feedback/` 執行 `npx wrangler@4 deploy --config wrangler.staging.toml --name yuban-helpful-staging`。不要把 OAuth 憑證或 API Token 放進網頁、設定檔或測試輸出。
 
-### 日後啟用服務
+### 正式投票服務
+
+正式 Worker 和 D1 均為 `yuban-helpful`，限流 namespace_id 依序為 7101、7102、7103。正式設定檔 `feedback/wrangler.toml` 會被 Wrangler 自動讀取，測試請明確指定測試設定檔。以下為首次建立流程，既有服務更新請沿用原 D1。
 
 1. 準備 Cloudflare 帳戶，在 `feedback/` 下執行 `npx wrangler@4 login`，再執行 `npx wrangler@4 d1 create yuban-helpful`。將 [wrangler.example.toml](feedback/wrangler.example.toml) 複製為已忽略的 `wrangler.toml`。填入新 database_id，確認 DB 綁定、Worker 名稱與三個未和其他服務共用的限流 namespace_id。SITE_ORIGIN 填前端來源，例如 `https://gitmaruneko.github.io`，不含路徑及結尾斜線。
 2. 核對目標資料庫後執行 `npx wrangler@4 d1 execute DB --remote --file schema.sql`，再執行 `npx wrangler@4 deploy`。此步會發布 Worker。管理憑證只留在部署環境。
-3. 將 Worker 的 HTTPS 網址（無結尾斜線）填入 `website/helpful.mjs` 的 endpoint。留空時顯示「暫停使用」且不送出請求。先在預覽環境確認，再按原流程發布 Pages。之後公開資源 ID 有增刪時須同步重新部署 Worker，否則含未知 ID 的整批查詢會失敗。移除資源不會自動刪除歷史票，請勿重用 ID。
+3. 將 Worker 的 HTTPS 網址（無結尾斜線）填入 `website/helpful.mjs` 的 productionApi。留空時顯示「暫停使用」且不送出請求。先在預覽環境確認，再按原流程發布 Pages。之後公開資源 ID 有增刪時須同步重新部署 Worker，否則含未知 ID 的整批查詢會失敗。移除資源不會自動刪除歷史票，請勿重用 ID。
 
 ### 回滾
 
-- 正式發布前記下 Pages 提交、Worker 版本與 D1 備份位置。首次上線沒有前一個 Worker 版本時，先把前端 endpoint 還原為空字串並重新發布 Pages，必要時停用該 Worker 的公開路由。確認資源連結仍可用且不再送出投票請求。
+- 正式發布前記下 Pages 提交、Worker 版本與 D1 備份位置。首次上線沒有前一個 Worker 版本時，先把前端 productionApi 還原為空字串並重新發布 Pages，必要時停用該 Worker 的公開路由。確認資源連結仍可用且不再送出投票請求。
 - 後續更新可在 Cloudflare 的該 Worker → Deployments 選擇已驗證版本回滾，先確認版本綁定仍指向正確的環境。重新驗證 CORS 與計票。Worker 回滾不會還原 D1 資料。遇到資料損壞時先暫停寫入、保留現況，再評估 D1 Time Travel 的還原點與可能遺失的票數。不要直接刪表或清空資料庫。

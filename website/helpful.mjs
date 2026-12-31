@@ -1,8 +1,16 @@
-// Set to the Worker origin (no trailing slash) after provisioning D1.
+// Local development stays offline unless a test explicitly supplies an endpoint.
 const endpoint = "";
-const preview = location.origin === "https://gitmaruneko.github.io" &&
-  location.pathname.startsWith("/yuban-preview/");
-const api = preview ? "https://yuban-helpful-staging.yubanstudio.workers.dev" : endpoint;
+const productionApi = "https://yuban-helpful.yubanstudio.workers.dev";
+const stagingApi = "https://yuban-helpful-staging.yubanstudio.workers.dev";
+
+function feedbackOrigin() {
+  if (location.origin !== "https://gitmaruneko.github.io") return endpoint;
+  if (location.pathname.startsWith("/yuban-preview/")) return stagingApi;
+  if (location.pathname.startsWith("/yuban/")) return productionApi;
+  return "";
+}
+
+const api = feedbackOrigin();
 const storageKey = "yuban.helpful.browser.v1:" + api;
 const pending = new Map();
 
