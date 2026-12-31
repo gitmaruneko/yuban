@@ -1,6 +1,6 @@
 # 0002 在站內向私人 Google Sheet 推薦資源
 
-育伴以 GitHub Pages 部署，沒有伺服器端路由。推薦表單使用免登入的表單編碼 POST，經 Google Apps Script 寫入私人 Google Sheet。公開網站仍只從 repo 讀取資源。問題回報仍使用 GitHub Issue。
+育伴以 GitHub Pages 部署，沒有伺服器端路由。推薦表單使用免登入的表單編碼 POST，經 Google Apps Script 寫入私人 Google Sheet。公開網站仍只從 repo 讀取資源。問題回報共用匿名端點與鎖，但使用「問題回報」分頁及獨立欄位。回報只傳 kind=report 與 reportId，不傳推薦必需的 id，讓舊版端點拒收。成功回執須同時符合 kind 和回報 ID。按分鐘限制新增回報以減少大量寫入，代價是尖峰時可能需要重試。
 
 只提供 doPost。管理者在指令碼屬性指定試算表，公開請求無法指定工作表、讀取清單或修改審核資料。Sheets API 使用 RAW 模式，避免把投稿內容解讀成公式。匿名端點可能收到垃圾投稿並消耗配額，管理者需監看使用量。
 

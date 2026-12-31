@@ -11,15 +11,15 @@ const submission = () => ({
   id: randomUUID(), title: "測試", url: "https://Example.org/p?utm_medium=a&id=3#section",
 });
 
-function inbox() {
+function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
   const rows = [];
   let locked = false;
   const api = {
-    get: () => ({ values: [headers, ...rows] }),
+    get: () => ({ values: [columns, ...rows] }),
     append({ values: [row] }, id, range, options) {
       assert.ok(locked);
       assert.equal(id, "private");
-      assert.equal(range, "'資源推薦'!A:J");
+      assert.equal(range, expectedRange);
       assert.equal(options.valueInputOption, "RAW");
       assert.ok(options.includeValuesInResponse);
       rows.push([...row]);
@@ -90,4 +90,43 @@ test("Invalid submissions and failed writes cannot report success", () => {
   api.append = append;
   assert.equal(post(item).ok, true);
   assert.equal(rows.length, 1);
+});
+
+const reports = () => inbox(["回報 ID", "提交時間", "資源 ID", "名稱", "網址", "問題類型",
+  "補充說明", "處理狀態", "管理者備註"], "'問題回報'!A:I");
+const report = () => ({
+  kind: "report", reportId: randomUUID(), resourceId: "resource-1", title: "=1+1",
+  url: "https://example.org", issueType: "內容錯誤", reason: "=2+2",
+});
+
+test("Reports are literal, isolated, and retryable after a lost receipt", () => {
+  const { api, post, rows } = reports();
+  const item = { ...report(), status: "已修正", notes: "override" };
+  const append = api.append;
+  api.append = (...args) => { append(...args); return { updates: {} }; };
+  assert.deepEqual(post(item), { ok: false });
+  assert.deepEqual(rows[0], [item.reportId, "2026-12-31 10:00:00", "resource-1", "=1+1",
+    item.url, "內容錯誤", "=2+2", "待處理", ""]);
+  rows[0][7] = "處理中";
+  rows[0][8] = "private";
+  assert.deepEqual(post(item), { ok: true, kind: "report", id: item.reportId });
+  assert.deepEqual(post({ ...item, issueType: "其他" }), { ok: false });
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].slice(7), ["處理中", "private"]);
+});
+
+test("Invalid or mixed reports fail closed, burst limit still allows retries", () => {
+  const { post, rows } = reports();
+  for (const invalid of [{ kind: "other" }, { id: randomUUID() }, { reportId: "" },
+    { issueType: "unknown" }, { reason: " " }, { resourceId: "=x" }, { url: "javascript:x" }]) {
+    assert.deepEqual(post({ ...report(), ...invalid }), { ok: false });
+  }
+  assert.equal(rows.length, 0);
+  const first = { ...report(), resourceId: undefined };
+  assert.ok(post(first).ok);
+  for (let i = 1; i < 20; i++) assert.ok(post(report()).ok);
+  assert.deepEqual(post(report()), { ok: false });
+  assert.ok(post(first).ok);
+  assert.equal(rows.length, 20);
+  assert.deepEqual(inbox().post({ ...submission(), kind: "report" }), { ok: false });
 });

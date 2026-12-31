@@ -6,18 +6,39 @@ const INBOX = "'資源推薦'!A:J";
 function doPost(event) {
   let result = { ok: false };
   try {
-    const { id, title, url, reason = "" } = event.parameter;
+    const p = event.parameter;
+    const report = p.kind === "report";
+    if (p.kind !== undefined && !report || report && p.id !== undefined ||
+        !report && (p.reportId !== undefined || p.issueType !== undefined)) {
+      throw new Error("Invalid submission type");
+    }
+    const id = report ? p.reportId : p.id;
+    const { title, url, reason = "" } = p;
     if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)
         || !title.trim() || title.length > 250 || url.length > 4096 || reason.length > 3000) {
-      throw new Error("Invalid recommendation");
+      throw new Error("Invalid submission");
     }
     const item = { id, title: title.trim(), url: url.trim(), reason: reason.trim().replace(/\r\n?/g, "\n") };
     item.key = comparisonUrl_(item.url);
+    if (report) {
+      item.resourceId = p.resourceId || "";
+      item.issueType = p.issueType;
+      if (!/^[a-zA-Z0-9_-]{0,128}$/.test(item.resourceId) || !item.reason ||
+          !["連結失效", "內容錯誤", "分類不符", "其他"].includes(item.issueType)) {
+        throw new Error("Invalid report");
+      }
+    }
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      save_(PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID"), item);
-      result = { ok: true, id };
+      const sheetId = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+      if (report) {
+        saveReport_(sheetId, item);
+        result = { ok: true, kind: "report", id };
+      } else {
+        save_(sheetId, item);
+        result = { ok: true, id };
+      }
     } finally {
       lock.releaseLock();
     }
@@ -75,8 +96,34 @@ function save_(sheetId, item) {
   const submitted = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm:ss");
   const row = [id, submitted, title, url, key, reason, match ? "重複推薦" : "待審",
     match ? (match[7] || match[0]) : "", "", ""];
+  appendConfirmed_(sheetId, INBOX, row);
+}
+
+function saveReport_(sheetId, item) {
+  const range = "'問題回報'!A:I";
+  const headers = ["回報 ID", "提交時間", "資源 ID", "名稱", "網址", "問題類型", "補充說明", "處理狀態", "管理者備註"];
+  const [header, ...rows] = Sheets.Spreadsheets.Values.get(sheetId, range).values;
+  if (headers.some((name, i) => header[i] !== name)) throw new Error("Unexpected headers");
+
+  const fields = [item.resourceId, item.title, item.url, item.issueType, item.reason];
+  const previous = rows.find((row) => row[0] === item.id);
+  if (previous) {
+    if (fields.some((value, i) => value !== previous[i + 2])) throw new Error("Conflicting report ID");
+    return;
+  }
+  // Bound bursts of new reports under the script lock, without tracking visitors.
+  const submitted = Utilities.formatDate(new Date(), "Asia/Taipei", "yyyy-MM-dd HH:mm:ss");
+  const minute = submitted.slice(0, 16);
+  if (rows.filter((row) => String(row[1]).startsWith(minute)).length >= 20) {
+    throw new Error("Report limit reached");
+  }
+  appendConfirmed_(sheetId, range, [item.id, submitted, ...fields, "待處理", ""]);
+}
+
+function appendConfirmed_(sheetId, range, row) {
+  const api = Sheets.Spreadsheets.Values;
   // RAW keeps user input literal, including titles or reasons beginning with "=".
-  const { updates } = api.append({ values: [row] }, sheetId, INBOX, {
+  const { updates } = api.append({ values: [row] }, sheetId, range, {
     valueInputOption: "RAW", insertDataOption: "INSERT_ROWS", includeValuesInResponse: true,
   });
   const saved = updates.updatedData.values[0];
