@@ -4,9 +4,13 @@ const { chromium, devices } = require("playwright");
 const resources = require("../website/data/sample-resources.json");
 
 const site = "http://127.0.0.1:8765";
-const api = "http://127.0.0.1:8787";
+const staging = process.env.YUBAN_STAGING_API;
+if (staging && !/^https:\/\/yuban-helpful-staging\.[a-z0-9-]+\.workers\.dev$/.test(staging)) {
+  throw new Error("Only the dedicated staging Worker is allowed");
+}
+const api = staging || "http://127.0.0.1:8787";
 
-test("local Worker and D1 enforce desired state and validate IDs", async () => {
+test("Worker and D1 enforce desired state and validate IDs", async () => {
   const browser = crypto.randomUUID();
   const id = resources[0].id;
   const ids = resources.slice(0, 2).map(resource => resource.id);
@@ -14,6 +18,24 @@ test("local Worker and D1 enforce desired state and validate IDs", async () => {
     method: "POST", headers: { origin, "content-type": "application/json" },
     body: JSON.stringify({ browser, ...body }),
   });
+  const options = await fetch(api + "/vote", {
+    method: "OPTIONS",
+    headers: { origin: site, "access-control-request-method": "POST",
+      "access-control-request-headers": "content-type" },
+  });
+  assert.equal(options.status, 204);
+  assert.equal(options.headers.get("access-control-allow-origin"), site);
+  assert.equal(options.headers.get("access-control-allow-methods"), "POST");
+  assert.equal(options.headers.get("access-control-allow-credentials"), null);
+  const denied = await post("/counts", { ids }, "https://gitmaruneko.github.io");
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+  const batch = await post("/counts", { ids: resources.slice(0, 100).map(r => r.id) });
+  assert.equal(batch.headers.get("cache-control"), "no-store");
+  assert.equal(batch.headers.get("set-cookie"), null);
+  const rows = await batch.json();
+  assert.equal(rows.length, Math.min(100, resources.length));
+  for (const row of rows) assert.deepEqual(Object.keys(row).sort(), ["id", "total", "voted"]);
   const count = async () => (await (await post("/counts", { ids })).json()).find(r => r.id === id);
   const before = await count();
   assert.equal(before.voted, false);
@@ -44,7 +66,7 @@ for (const device of ["Desktop Chrome", "Pixel 5"]) {
     const browser = await chromium.launch({ channel: "chrome" });
     t.after(() => browser.close());
     const page = await browser.newPage(devices[device]);
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(staging ? 15000 : 6000);
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
     await page.route("**/helpful.mjs", async route => {
       const response = await route.fetch();

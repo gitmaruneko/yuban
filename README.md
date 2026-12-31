@@ -138,8 +138,29 @@ GitHub Pages 仍只發布 `website/`。推薦收件使用既有 Apps Script 與�
 
 3. 執行 `node --test tests/helpful.browser.cjs tests/submission.browser.cjs`。測試只在瀏覽器攔截模組設定，接到本機 Worker，驗證並行重送、取消、限流、重新整理、鍵盤、外連、故障及下載。手動測試可暫將 [helpful.mjs](website/helpful.mjs) 的 endpoint 設為 `http://127.0.0.1:8787`，開啟 `http://127.0.0.1:8765/`。不要提交本機網址。
 
+### 雲端 staging 驗證
+
+測試 Worker 與 D1 均名為 `yuban-helpful-staging`。本機專用設定為 `feedback/wrangler.staging.toml`，已排除於 Git。換機時由範例複製，填入 staging 的 Worker 名稱、database_name 與 database_id，保留 `http://127.0.0.1:8765` 來源，限流 namespace_id 依 READS、WRITES、NETWORK 順序為 82063711、82063712、82063713。頂層設定 `workers_dev = true`、`preview_urls = false`，另加 `[observability]` 區段設定 `enabled = false`。不得共用正式 D1 或限流器。
+
+1. 依本機測試步驟啟動靜態伺服器。略過本機 Wrangler，從根目錄在 PowerShell 執行下列指令，將帳戶子網域替換為實際值。測試使用隨機 UUID 寫入並取消測試票，會觸發限流。首次發布若預檢回 404，請先確認網址、部署狀態和來源，再重測。
+
+   ```powershell
+   $env:YUBAN_STAGING_API = "https://yuban-helpful-staging.<帳戶子網域>.workers.dev"
+   node --test tests/helpful.browser.cjs
+   Remove-Item Env:YUBAN_STAGING_API
+   ```
+
+2. Playwright 只在測試瀏覽器替換 API 網址。一般瀏覽器與正式網站仍讀取原設定。測試涵蓋 CORS、批次、並行重送、限流、桌機和手機操作，以及攔截請求模擬的 503 和斷線。
+3. 在 `feedback/` 執行 `npx wrangler@4 d1 execute yuban-helpful-staging --config wrangler.staging.toml --remote --command "SELECT COUNT(*) AS votes FROM helpful"` 核對前後總數。到 Cloudflare 儀表板核對用量，統計可能延遲。測試環境仍是公開 URL，CORS 只限制瀏覽器。停止測試時可在該 Worker 的 Domains & Routes 停用 workers.dev，保留 D1。
+4. 更新 staging 時，先以 `npx wrangler@4 whoami` 確認帳戶，核對設定與綁定後從 `feedback/` 執行 `npx wrangler@4 deploy --config wrangler.staging.toml --name yuban-helpful-staging`。不要把 OAuth 憑證或 API Token 放進網頁、設定檔或測試輸出。
+
 ### 日後啟用服務
 
 1. 準備 Cloudflare 帳戶，在 `feedback/` 下執行 `npx wrangler@4 login`，再執行 `npx wrangler@4 d1 create yuban-helpful`。將 [wrangler.example.toml](feedback/wrangler.example.toml) 複製為已忽略的 `wrangler.toml`。填入新 database_id，確認 DB 綁定、Worker 名稱與三個未和其他服務共用的限流 namespace_id。SITE_ORIGIN 填前端來源，例如 `https://gitmaruneko.github.io`，不含路徑及結尾斜線。
 2. 核對目標資料庫後執行 `npx wrangler@4 d1 execute DB --remote --file schema.sql`，再執行 `npx wrangler@4 deploy`。此步會發布 Worker。管理憑證只留在部署環境。
 3. 將 Worker 的 HTTPS 網址（無結尾斜線）填入 `website/helpful.mjs` 的 endpoint。留空時顯示「暫停使用」且不送出請求。先在預覽環境確認，再按原流程發布 Pages。之後公開資源 ID 有增刪時須同步重新部署 Worker，否則含未知 ID 的整批查詢會失敗。移除資源不會自動刪除歷史票，請勿重用 ID。
+
+### 回滾
+
+- 正式發布前記下 Pages 提交、Worker 版本與 D1 備份位置。首次上線沒有前一個 Worker 版本時，先把前端 endpoint 還原為空字串並重新發布 Pages，必要時停用該 Worker 的公開路由。確認資源連結仍可用且不再送出投票請求。
+- 後續更新可在 Cloudflare 的該 Worker → Deployments 選擇已驗證版本回滾，先確認版本綁定仍指向正確的環境。重新驗證 CORS 與計票。Worker 回滾不會還原 D1 資料。遇到資料損壞時先暫停寫入、保留現況，再評估 D1 Time Travel 的還原點與可能遺失的票數。不要直接刪表或清空資料庫。
