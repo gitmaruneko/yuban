@@ -1,4 +1,4 @@
-﻿# 育伴測試指南
+# 育伴測試指南
 
 保護父母尋找可信資源、查看詳情、提交／回報與下載學習素材的主要流程。功能需求參考 [PRD](docs/PRD.md) 與 [網站說明](website/README.md)；若需求與實作不一致，先確認預期行為，再決定測試結果。
 
@@ -14,11 +14,11 @@ python -m pip install -r requirements.txt
 
 ```sh
 python -m unittest discover -s tests -v
-node --test tests/search-utils.test.mjs
+node --test tests/search-utils.test.mjs tests/recommendations.test.mjs
 python tools/validate_resources.py
 ```
 
-[PR 檢查工作流程](.github/workflows/pr-checks.yml) 會在 Pull Request targeting `main` 時執行這三項檢查，作為合併條件。[部署工作流程](.github/workflows/deploy-pages.yml) 在 Pull Request 合併至 `main` 或手動觸發時再次執行相同檢查，成功後才部署 `website/`。目前沒有網站編譯步驟或瀏覽器 E2E 測試。
+[PR 檢查工作流程](.github/workflows/pr-checks.yml) 會在 Pull Request targeting `main` 時執行這三項檢查，作為合併條件。[部署工作流程](.github/workflows/deploy-pages.yml) 在 Pull Request 合併至 `main` 或手動觸發時再次執行相同檢查，成功後才部署 `website/`。目前沒有網站編譯步驟。瀏覽器測試另行執行。
 
 ## 依變更選擇驗證
 
@@ -34,6 +34,8 @@ python tools/validate_resources.py
 
 現有自動測試有以下限制：搜尋測試未涵蓋 Fuse 搜尋路徑；匯入測試僅涵蓋資料列轉換與合併，未涵蓋完整工作簿讀寫／歸檔；素材測試檢查路徑與下載屬性，不驗證檔案內容；樣式測試檢查 CSS 文字，不驗證實際畫面。修改這些未覆蓋部分時，補上相應的人工或自動驗證；工作簿讀寫驗證使用暫存副本。
 
+收件測試 `tests/recommendations.test.mjs` 在 Node 中執行 Apps Script，模擬 Google Sheets API，涵蓋寫入失敗、回執遺失、重送、網址比對及審核欄位保護。正式部署後依[收件設定](website/README.md)另做實測。
+
 ## 瀏覽器檢查
 
 本地預覽請使用靜態伺服器，讓 JSON 能正常載入：
@@ -48,9 +50,12 @@ python -m http.server 8000 --directory website
 | --- | --- |
 | 首頁、搜尋與篩選 | 導覽連結可用；搜尋與篩選能合併使用；結果、計數、清除條件及載入更多正確；無結果與載入失敗有提示。修改搜尋時，同時確認 Fuse 正常載入及載入失敗時的基本搜尋。 |
 | 資源詳情 | 標題、摘要、來源、審核標示、注意事項與原始連結正確；缺少／不存在的 ID 或資料載入失敗有錯誤提示。 |
-| 提交與問題回報 | 回報帶入正確資源；必填與 HTTP(S) 網址驗證有效；GitHub Issue 預填標題與內容正確，公開提案與隱私提醒清楚。驗證預填內容即可，不實際建立測試 Issue。 |
+| 推薦資源 | 桌機與手機檢查必填與 HTTP(S) 網址提示、選填留空、防重複送出、原頁成功與失敗保留重試。正式收件依網站說明另行核對。 |
+| 問題回報 | 回報帶入正確資源，問題說明必填，GitHub Issue 預填標題與內容正確，公開與隱私提醒清楚。不實際建立測試 Issue。 |
 | 學習素材 | 從首頁可前往素材頁；下載連結對應正確檔案，新增或替換的素材能開啟。 |
 | 贊助區 | 顯示狀態、收款方式與 QR 圖片符合設定；不需實際付款。 |
+
+推薦表單另有選用的瀏覽器測試，未納入 CI。需要 Chrome 和可由 Node 載入的 Playwright。啟動 `python -m http.server 8765 --bind 127.0.0.1 --directory website`，在另一個終端執行 `node --test tests/submission.browser.cjs`。測試使用桌機與 Pixel 5 模擬，攔截收件與 GitHub 請求，不會實際投稿。
 
 外部連結測試檢查網址與呈現，不依賴第三方網站即時可用；自有下載檔案缺失則必須修正。
 
