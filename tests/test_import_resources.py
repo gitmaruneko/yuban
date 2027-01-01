@@ -8,6 +8,7 @@ from tools.import_resources import (
     archive_input,
     convert_row,
     exclude_authorized_duplicate_urls,
+    load_resources,
     merge_resources,
 )
 
@@ -19,6 +20,15 @@ class MergeResourcesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.resources = json.loads(RESOURCE_PATH.read_text(encoding="utf-8"))
+
+    def test_pediatric_hub_keeps_detail_and_vote_id_on_rebuild(self):
+        rebuilt = load_resources(RESOURCE_PATH.parents[2] / "docs/resource_total.xlsx")
+        resource_id = "resource-ed2ccb20347c"
+        index = [item["id"] for item in self.resources].index(resource_id)
+        for item in (self.resources[index], rebuilt[index]):
+            self.assertEqual(item["id"], resource_id)
+            self.assertEqual(item["url"], "https://www.pediatr.org.tw/people/health.php")
+            self.assertEqual(item["source"]["url"], item["url"])
 
     def test_skips_existing_resource_and_appends_new_resource(self):
         existing = self.resources[:1]

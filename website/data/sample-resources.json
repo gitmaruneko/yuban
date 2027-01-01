@@ -391,13 +391,13 @@
   {
     "id": "resource-ed2ccb20347c",
     "title": "臺灣兒科醫學會兒科衛教",
-    "summary": "提供民眾版兒科衛教與專業建議，主題包括嬰兒哺育、安全睡眠與嬰兒猝死預防、兒童發燒、疫苗與用藥安全。",
+    "summary": "臺灣兒科醫學會的民眾衛教文章，主題包括嬰兒哺育、嬰兒猝死症候群預防、兒童發燒、疫苗與用藥安全。",
     "type": "連結入口",
     "type_label": "專業衛教專區",
     "source": {
       "name": "臺灣兒科醫學會",
       "type": "專業組織",
-      "url": "https://www.pediatr.org.tw/people/edu.asp"
+      "url": "https://www.pediatr.org.tw/people/health.php"
     },
     "is_hub": true,
     "age_label": "0–18歲",
@@ -417,10 +417,10 @@
       "用藥"
     ],
     "ai_summary_status": "verified",
-    "reviewed_at": "2026-09-02",
+    "reviewed_at": "2027-01-01",
     "credibility_note": "兒科專科醫學會民眾衛教資料，內容由兒科專家或專業委員會提出。",
-    "notice": "部分文章發布較早，閱讀時應留意日期並與現行政府指引及臨床醫師建議互相核對。",
-    "url": "https://www.pediatr.org.tw/people/edu.asp"
+    "notice": "本頁文章發布於 2007 至 2016 年。閱讀時請留意各篇日期，並與現行政府指引及臨床醫師建議核對。",
+    "url": "https://www.pediatr.org.tw/people/health.php"
   },
   {
     "id": "resource-950a00862248",
