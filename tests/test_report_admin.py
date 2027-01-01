@@ -174,3 +174,20 @@ class TransportTests(unittest.TestCase):
         sheet.session.put.assert_called_once_with(
             sheet.base + admin.quote("'問題回報'!H12:I12"),
             params={"valueInputOption": "RAW"}, json={"values": [cells]}, timeout=20)
+
+
+class PublicProofTests(unittest.TestCase):
+    def test_public_command_shares_verifier_without_google(self):
+        from tools import verify_report
+        catalog = json.loads((admin.ROOT / "website" / admin.CATALOG).read_text(encoding="utf-8"))
+        resource = catalog[0]["id"]
+        args = ["--pr", "9", "--run", "33", "--head", HEAD, "--resource", resource]
+        output = io.StringIO()
+        with patch.object(admin, "Sheet") as sheet, redirect_stdout(output):
+            with patch.object(verify_report, "verify", return_value=MERGE) as check:
+                self.assertEqual(verify_report.main(args), 0)
+                check.assert_called_once_with(9, 33, resource, HEAD)
+            with patch.object(verify_report, "verify", side_effect=ValueError("insufficient evidence")):
+                self.assertEqual(verify_report.main(args), 1)
+            sheet.assert_not_called()
+        self.assertEqual(output.getvalue().strip(), MERGE)
