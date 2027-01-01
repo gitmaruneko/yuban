@@ -268,6 +268,9 @@ def normalize_text(value: str) -> str:
 
 
 def make_resource_id(url: str) -> str:
+    # Keep existing votes and detail links when the association moves its hub.
+    if url == "https://www.pediatr.org.tw/people/health.php":
+        return "resource-ed2ccb20347c"
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:12]
     return f"resource-{digest}"
 
