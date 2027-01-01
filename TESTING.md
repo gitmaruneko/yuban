@@ -67,3 +67,7 @@ python -m http.server 8000 --directory website
 - 依風險與維護成本決定是否新增整合／瀏覽器測試。不設覆蓋率百分比，不要求每項功能都補齊各層測試，也不預先建立 E2E 基礎設施。
 - 開發與交付時完成受影響的檢查；涉及共用邏輯、資料契約或部署設定時，執行三項完整自動檢查。不要停用測試或弱化斷言來掩蓋失敗；需求改變時同步更新測試。
 - 交付時說明執行結果、未執行項目及原因，區分自動測試與瀏覽器驗證。其他工程原則遵循 [engineering-standards](.agents/skills/engineering-standards/SKILL.md)。
+
+## 私人回報管理
+
+完整檢查已含 tests/test_report_admin.py 的 CLI 模擬及 tests/recommendations.test.mjs 的下拉遷移。不得帶入正式憑證或回報。另依[隔離演練](docs/report-admin.md)核對權限、排序及復原。

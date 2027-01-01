@@ -21,7 +21,9 @@ function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
       assert.equal(id, "private");
       return { getSheetByName(name) {
         assert.equal(name, "問題回報");
-        return { getRange(row, column) {
+        return { getLastRow: () => rows.length + 1, getRange(row, column, height, width) {
+          if (row === 1) return { getValues: () => [columns] };
+          if (height) return { setDataValidation(rule) { validations.push({ row, column, height, width, ...rule }); } };
           if (column === 1) return { getValue: () => rows[row - 2][0] };
           return { setDataValidation(rule) { validations.push({ row, column, ...rule }); } };
         } };
@@ -50,7 +52,7 @@ function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
         updatedRows: 1, updatedData: { values: [row] } } };
     },
   };
-  const run = vm.runInNewContext(source + "\ndoPost", {
+  const [run, refresh] = vm.runInNewContext(source + "\n[doPost, refreshReportDropdowns]", {
     SpreadsheetApp,
     Sheets: { Spreadsheets: { Values: api } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => "private" }) },
@@ -60,7 +62,7 @@ function inbox(columns = headers, expectedRange = "'資源推薦'!A:J") {
     }) },
     ContentService: { MimeType: {}, createTextOutput: (json) => ({ setMimeType: () => JSON.parse(json) }) },
   });
-  return { rows, api, validations, SpreadsheetApp, post(parameter) {
+  return { rows, api, refresh, validations, SpreadsheetApp, post(parameter) {
     const result = run({ parameter });
     assert.equal(locked, false);
     return result;
@@ -158,7 +160,7 @@ test("Invalid or mixed reports fail closed, burst limit still allows retries", (
 
 test("Report dropdown is strict on each inserted H cell and repaired by ID after sorting", () => {
   const { post, rows, validations, SpreadsheetApp } = reports();
-  const rule = { column: 8, values: ["待處理", "處理中", "已修正", "無需處理"], show: true, allow: false };
+  const rule = { column: 8, values: ["待處理", "待修正", "處理中", "已修正", "無需處理"], show: true, allow: false };
   assert.ok(post(report()).ok);
   assert.deepEqual(validations, [{ row: 2, ...rule }]);
   const item = report();
@@ -176,4 +178,19 @@ test("Report dropdown is strict on each inserted H cell and repaired by ID after
   assert.deepEqual(validations[2], { row: 4, ...rule });
   assert.equal(rows.length, 3);
   assert.deepEqual(rows[0].slice(7), ["已修正", "keep"]);
+});
+
+test("Manual migration changes only report validation and is repeatable", () => {
+  const { rows, validations, refresh } = reports();
+  refresh();
+  assert.equal(validations.length, 0);
+  rows.push(["a", "", "", "", "", "", "", "已修正", "keep"], ["b", "", "", "", "", "", "", "待處理"]);
+  const before = structuredClone(rows);
+  refresh();
+  refresh();
+  const rule = { row: 2, column: 8, height: 2, width: 1, show: true, allow: false,
+    values: ["待處理", "待修正", "處理中", "已修正", "無需處理"] };
+  assert.deepEqual(validations, [rule, rule]);
+  assert.deepEqual(rows, before);
+  assert.throws(inbox().refresh, /Unexpected headers/);
 });

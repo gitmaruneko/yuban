@@ -99,11 +99,12 @@ function save_(sheetId, item) {
   appendConfirmed_(sheetId, INBOX, row);
 }
 
+const REPORT_HEADERS = ["回報 ID", "提交時間", "資源 ID", "名稱", "網址", "問題類型", "補充說明", "處理狀態", "管理者備註"];
+
 function saveReport_(sheetId, item) {
   const range = "'問題回報'!A:I";
-  const headers = ["回報 ID", "提交時間", "資源 ID", "名稱", "網址", "問題類型", "補充說明", "處理狀態", "管理者備註"];
   const [header, ...rows] = Sheets.Spreadsheets.Values.get(sheetId, range).values;
-  if (headers.some((name, i) => header[i] !== name)) throw new Error("Unexpected headers");
+  if (REPORT_HEADERS.some((name, i) => header[i] !== name)) throw new Error("Unexpected headers");
 
   const fields = [item.resourceId, item.title, item.url, item.issueType, item.reason];
   const previous = rows.find((row) => row[0] === item.id);
@@ -128,11 +129,7 @@ function ensureReportStatus_(sheetId, row, id) {
   // INSERT_ROWS may drop validation. Repair only the rule, never the reviewed value.
   const sheet = SpreadsheetApp.openById(sheetId).getSheetByName("問題回報");
   if (row < 2 || sheet.getRange(row, 1).getValue() !== id) throw new Error("Report moved");
-  const rule = SpreadsheetApp.newDataValidation()
-    .requireValueInList(["待處理", "處理中", "已修正", "無需處理"], true)
-    .setAllowInvalid(false)
-    .build();
-  sheet.getRange(row, 8).setDataValidation(rule);
+  sheet.getRange(row, 8).setDataValidation(reportRule_());
   SpreadsheetApp.flush();
 }
 
@@ -147,4 +144,30 @@ function appendConfirmed_(sheetId, range, row) {
     throw new Error("Unconfirmed write");
   }
   return updates.updatedRange;
+}
+
+function reportRule_() {
+  return SpreadsheetApp.newDataValidation()
+    .requireValueInList(["待處理", "待修正", "處理中", "已修正", "無需處理"], true)
+    .setAllowInvalid(false)
+    .build();
+}
+
+// Run manually in the private editor. Never dispatch this from doPost.
+function refreshReportDropdowns() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const id = PropertiesService.getScriptProperties().getProperty("SPREADSHEET_ID");
+    const sheet = SpreadsheetApp.openById(id).getSheetByName("問題回報");
+    const header = sheet.getRange(1, 1, 1, 9).getValues()[0];
+    if (REPORT_HEADERS.some((name, i) => header[i] !== name)) throw new Error("Unexpected headers");
+    const count = sheet.getLastRow() - 1;
+    if (count > 0) {
+      sheet.getRange(2, 8, count, 1).setDataValidation(reportRule_());
+      SpreadsheetApp.flush();
+    }
+  } finally {
+    lock.releaseLock();
+  }
 }
