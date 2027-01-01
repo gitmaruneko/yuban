@@ -1,0 +1,5 @@
+interface:
+  display_name: "育伴問題回報"
+  short_description: "查證並修正管理者已批准的育伴資源問題，核對部署後結案"
+policy:
+  allow_implicit_invocation: false

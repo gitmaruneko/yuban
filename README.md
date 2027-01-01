@@ -166,3 +166,7 @@ GitHub Pages 仍只發布 `website/`。推薦和問題回報共用 Apps Script �
 
 - 正式發布前記下 Pages 提交、Worker 版本與 D1 備份位置。首次上線沒有前一個 Worker 版本時，先把前端 productionApi 還原為空字串並重新發布 Pages，必要時停用該 Worker 的公開路由。確認資源連結仍可用且不再送出投票請求。
 - 後續更新可在 Cloudflare 的該 Worker → Deployments 選擇已驗證版本回滾，先確認版本綁定仍指向正確的環境。重新驗證 CORS 與計票。Worker 回滾不會還原 D1 資料。遇到資料損壞時先暫停寫入、保留現況，再評估 D1 Time Travel 的還原點與可能遺失的票數。不要直接刪表或清空資料庫。
+
+## 私人問題回報管理
+
+管理者選「待修正」後，可明確呼叫 `$yuban-fix-reports 處理所有待修正的問題並部署`。先依[啟用手冊](docs/report-admin.md)更新下拉選單並設定私人存取。
