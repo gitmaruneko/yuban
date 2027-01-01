@@ -11,12 +11,58 @@
   check(id && title && typeof apply === "boolean");
   const ss = { spreadsheet_id: id };
 
-  async function metadata() {
+  function email(value) {
+    check(typeof value === "string" && /^[^\s@*,;]+@[^\s@*,;]+\.[^\s@*,;]+$/.test(value));
+    return value.toLowerCase();
+  }
+
+  async function permissions(fileId, type) {
     const file = await drive("get_file_metadata", {
-      fileId: id, fields: "name,shared,permissions(type,role)"
+      fileId, includePermissionsForView: "published",
+      fields: "id,name,mimeType,driveId,parents,shared,capabilities(canShare)," +
+        "permissions(type,role,emailAddress,domain,allowFileDiscovery,permissionDetails(inherited,inheritedFrom))"
     });
-    check(file.title === title && file.shared === false && file.permissions?.length === 1 &&
-      file.permissions[0].role === "owner");
+    check(file.id === fileId && file.mime_type === "application/vnd.google-apps." + type &&
+      !file.drive_id && file.current_user_can_share === true &&
+      file.source_visibility_status === "permission_metadata_available" &&
+      Array.isArray(file.permissions));
+    const owners = [], editors = [];
+    for (const p of file.permissions) {
+      check(p.type === "user" && ["owner", "writer"].includes(p.role) &&
+        !p.domain && p.allowFileDiscovery == null && !p.inherited && !p.inheritedFrom);
+      if (p.permissionDetails != null) {
+        check(Array.isArray(p.permissionDetails) && p.permissionDetails.length &&
+          p.permissionDetails.every(d => d.inherited === false && !d.inheritedFrom));
+      }
+      (p.role === "owner" ? owners : editors).push(email(p.emailAddress));
+    }
+    check(owners.length === 1 && file.shared === (editors.length > 0) &&
+      new Set([...owners, ...editors]).size === file.permissions.length);
+    return { file, owner: owners[0], editors: editors.sort() };
+  }
+
+  async function access() {
+    const { file, owner, editors } = await permissions(id, "spreadsheet");
+    check(file.title === title);
+    if (target.approval === undefined) {
+      check(editors.length === 0);
+      return { owner, editors };
+    }
+    const approved = target.approval;
+    check(owner === email(approved.owner) && Array.isArray(approved.editors) &&
+      approved.editors.length > 0 && equal(editors, approved.editors.map(email).sort()));
+    // Some connectors omit permissionDetails. An owner-only direct parent
+    // with the same owner cannot supply an inherited editor permission.
+    check(file.parent_ids?.length === 1 && typeof file.parent_ids[0] === "string" && file.parent_ids[0]);
+    const parent = file.parent_ids[0];
+    const folder = await permissions(parent, "folder");
+    check(folder.owner === owner && folder.editors.length === 0);
+    return { owner, editors, parent };
+  }
+
+  async function metadata() {
+    const acl = await access();
+    vault.pin(acl);
     const book = await drive("get_spreadsheet_metadata", ss);
     check(book.spreadsheetId === id && book.properties.title === title);
     const tabs = book.sheets.filter(s => s.properties.title === tab);
@@ -24,7 +70,7 @@
     const { sheetId, gridProperties: grid, sheetType } = tabs[0].properties;
     check(sheetType === "GRID" && Number.isInteger(sheetId) && grid.columnCount >= 9 &&
       grid.rowCount >= 2 && grid.rowCount <= 10000);
-    return { sheetId, end: grid.rowCount };
+    return { sheetId, end: grid.rowCount, acl };
   }
 
   // Each block is bounded and anchored. Reject formulas, spill values and truncation.
@@ -55,7 +101,7 @@
   }
 
   async function queue() {
-    const { sheetId, end } = await metadata();
+    const { sheetId, end, acl } = await metadata();
     const [left, right] = await cells(sheetId, [[1, 0, 6, 1], [1, 7, 2, 1]]);
     check(equal(left[0], ["回報 ID", "提交時間", "資源 ID", "名稱", "網址", "問題類型"]) &&
       equal(right[0], ["處理狀態", "管理者備註"]));
@@ -69,14 +115,14 @@
       ids.add(rid.toLowerCase());
       if (["待修正", "處理中"].includes(state)) active.push({ rid, resource, kind, state, row: i + 2 });
     }
-    return { sheetId, active };
+    return { sheetId, active, acl };
   }
 
   async function snapshot(q, entry) {
     const { rid, resource, kind, state, row } = entry;
     const [a, cf, hi] = await cells(q.sheetId, [[row, 0, 1, 1], [row, 2, 4, 1], [row, 7, 2, 1]]);
     check(a[0][0] === rid && cf[0][0] === resource && cf[0][3] === kind && hi[0][0] === state);
-    return { id, title, sheetId: q.sheetId, rid, resource, kind, state,
+    return { id, title, acl: q.acl, sheetId: q.sheetId, rid, resource, kind, state,
       name: cf[0][1], url: cf[0][2], note: hi[0][1] };
   }
 
@@ -152,6 +198,7 @@
   if (action !== "claim" && old.note.endsWith("] " + event)) return { unchanged: true };
   const note = old.note + (old.note ? "\n" : "") + `[YuBan ${new Date().toISOString()}] ${event}`;
   check(note.length <= 50000);
+  check(equal(await access(), old.acl));
   await drive("batch_update_spreadsheet", { ...ss, requests: [{ updateCells: {
     start: { sheetId: old.sheetId, rowIndex: row - 1, columnIndex: 7 },
     rows: [{ values: [state, note].map(stringValue => ({ userEnteredValue: { stringValue } })) }],

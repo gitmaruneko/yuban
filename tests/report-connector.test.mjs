@@ -13,7 +13,13 @@ const item = { id: "resource-000000000001", title: "Demo", url, source: { url } 
 const head = "a".repeat(40);
 const asCell = v => ({ userEnteredValue: typeof v === "string" ? { stringValue: v } : v });
 
-function fixture() {
+const owner = "owner@example.invalid";
+const editor = "editor@example.invalid";
+const writer = { type: "user", role: "writer", emailAddress: editor };
+const approval = { owner, editors: [editor] };
+
+function fixture(approved) {
+  const config = { ...target, approval: approved };
   const rows = [
     ["回報 ID", "提交時間", "資源 ID", "名稱", "網址", "問題類型", "禁止讀取", "處理狀態", "管理者備註"],
     [randomUUID(), "", item.id, item.title, url, "連結失效", "secret", "待修正", "private"],
@@ -22,16 +28,25 @@ function fixture() {
   const properties = { sheetId: 9, title: "問題回報", sheetType: "GRID",
     gridProperties: { columnCount: 9, rowCount: 3 } };
   const book = { spreadsheetId: target.id, properties: { title: target.title }, sheets: [{ properties }] };
-  const file = { title: target.title, shared: false, permissions: [{ role: "owner" }] };
+  const file = { ...target, shared: false, current_user_can_share: true,
+    mime_type: "application/vnd.google-apps.spreadsheet", parent_ids: ["parent"],
+    source_visibility_status: "permission_metadata_available",
+    permissions: [{ type: "user", role: "owner", emailAddress: owner }] };
+  const folder = { ...file, id: "parent", mime_type: "application/vnd.google-apps.folder",
+    permissions: [{ ...file.permissions[0] }] };
+  if (approved) {
+    file.shared = true;
+    file.permissions.push({ ...writer });
+  }
   const writes = [], memory = new Map();
   const tools = {
     exec_command({ cmd }) {
-      assert.doesNotMatch(cmd, /private|secret|fixture/);
+      assert.doesNotMatch(cmd, /private|secret|fixture|@/);
       if (cmd.startsWith("git show")) return { exit_code: 0, output: JSON.stringify([item]) };
       assert.equal(cmd, `python tools/verify_report.py --pr 4 --run 7 --head ${head} --resource ${item.id}`);
       return { exit_code: 1 };
     },
-    mcp__codex_apps__google_drive_get_file_metadata: () => ({ structuredContent: file }),
+    mcp__codex_apps__google_drive_get_file_metadata: ({ fileId }) => ({ structuredContent: fileId === "parent" ? folder : file }),
     mcp__codex_apps__google_drive_get_spreadsheet_metadata: () => ({ structuredContent: book }),
     mcp__codex_apps__google_drive_get_spreadsheet_cells({ ranges, cell_fields }) {
       assert.equal(cell_fields, "userEnteredValue,effectiveValue");
@@ -62,12 +77,12 @@ function fixture() {
     },
   };
   async function run(request) {
-    const result = await runtime({ tools, target, connector, request,
+    const result = await runtime({ tools, target: config, connector, request,
       load: key => memory.get(key), store: (k, v) => memory.set(k, v) });
-    assert.doesNotMatch(JSON.stringify(result), /private|secret|fixture/);
+    assert.doesNotMatch(JSON.stringify(result), /private|secret|fixture|@/);
     return result;
   }
-  return { run, rows, file, writes, tools };
+  return { run, rows, file, folder, config, writes, tools };
 }
 
 test("Private connector uses sparse reads, follows sorting and preserves human notes", async () => {
@@ -137,4 +152,68 @@ test("Missing selection, absent readback and cleared snapshots cannot authorize 
   await assert.rejects(run(claim));
   await run({ action: "clear" });
   await assert.rejects(run({ ...claim, apply: false }));
+});
+
+test("Only explicit exact individual editors can join the sole owner", async () => {
+  const ctx = fixture(approval);
+  ctx.file.permissions.reverse();
+  const [entry] = (await ctx.run({ action: "list" })).result;
+  const claimed = await ctx.run({ action: "claim", slot: entry.slot, confirmed: true, apply: true });
+  assert.equal(claimed.state, "處理中");
+  assert.deepEqual(ctx.writes, [1]);
+  const restricted = fixture();
+  restricted.file.shared = true;
+  restricted.file.permissions.push(writer);
+  await assert.rejects(restricted.run({ action: "list" }));
+  assert.equal(restricted.writes.length, 0);
+});
+
+test("Reject incomplete, inherited, wrong-role or unapproved grants before reading cells", async () => {
+  const mutations = [
+    c => { c.file.current_user_can_share = false; },
+    c => { c.file.source_visibility_status = "access_not_verified"; },
+    c => { c.file.drive_id = "shared"; },
+    c => { c.file.permissions[0].emailAddress = null; },
+    c => { c.file.permissions[1].emailAddress = undefined; },
+    c => { c.file.permissions[1].emailAddress = "unknown@example.invalid"; },
+    c => { c.file.permissions[1].role = "reader"; },
+    c => { c.file.permissions[1].permissionDetails = [{ inherited: true }]; },
+    c => { c.file.permissions.push({ ...writer }); },
+    c => { c.file.parent_ids = []; },
+    c => { c.folder.current_user_can_share = false; },
+    c => { c.folder.shared = true; c.folder.permissions.push(writer); },
+    c => { c.folder.permissions[0].emailAddress = "other@example.invalid"; },
+    c => { c.config.approval = { owner: editor, editors: [owner] }; },
+    c => { c.config.approval = { owner, editors: [editor, "extra@example.invalid"] }; },
+    ...["anyone", "domain", "group", "unknown"].map(type => c => { c.file.permissions[1].type = type; }),
+  ];
+  for (const mutate of mutations) {
+    const ctx = fixture(approval);
+    let reads = 0;
+    ctx.tools.mcp__codex_apps__google_drive_get_spreadsheet_cells = () => { reads++; };
+    mutate(ctx);
+    await assert.rejects(ctx.run({ action: "list" }));
+    assert.equal(reads, 0);
+    assert.equal(ctx.writes.length, 0);
+  }
+});
+
+test("Pin identity for the invocation and recheck immediately before writing", async () => {
+  const ctx = fixture(approval);
+  const [entry] = (await ctx.run({ action: "list" })).result;
+  const metadata = ctx.tools.mcp__codex_apps__google_drive_get_file_metadata;
+  let reads = 0;
+  ctx.tools.mcp__codex_apps__google_drive_get_file_metadata = args => {
+    if (args.fileId === target.id && ++reads === 2) ctx.file.permissions[1].emailAddress = "new@example.invalid";
+    return metadata(args);
+  };
+  await assert.rejects(ctx.run({ action: "claim", slot: entry.slot, confirmed: true, apply: true }));
+  assert.equal(reads, 2);
+  assert.equal(ctx.writes.length, 0);
+  ctx.config.approval = { owner, editors: ["new@example.invalid"] };
+  await assert.rejects(ctx.run({ action: "list" }));
+  const solo = fixture();
+  await solo.run({ action: "list" });
+  solo.file.permissions[0].emailAddress = "another@example.invalid";
+  await assert.rejects(solo.run({ action: "list" }));
 });

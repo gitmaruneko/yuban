@@ -3,6 +3,13 @@
   const prefix = "yuban-report:";
   const stop = () => { throw new Error("Stopped: check access and re-read before retry"); };
   const vault = {
+    pin(acl) {
+      const key = prefix + "permissions";
+      const current = { id: target.id, title: target.title, acl };
+      const pinned = load(key);
+      if (pinned && JSON.stringify(pinned) !== JSON.stringify(current)) stop();
+      if (!pinned) store(key, current);
+    },
     save(snapshot) {
       const slot = (load(prefix + "count") || 0) + 1;
       store(prefix + "count", slot);
@@ -14,6 +21,9 @@
   };
   if (request.action === "clear") {
     for (let i = 1; i <= (load(prefix + "count") || 0); i++) vault.clear(i);
+    store(prefix + "permissions", null);
+    store("yuban-target", null);
+    store("yuban-requested", null);
     return { cleared: true };
   }
   async function drive(name, args) {
