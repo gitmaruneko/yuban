@@ -27,6 +27,8 @@ def require(condition):
 
 class Sheet:
     def __init__(self, write):
+        key = os.environ["YUBAN_REPORT_SHEET"]
+        require(re.fullmatch(r"[\w-]+", key))
         # Transport retries can otherwise log the private request URL.
         logging.disable(logging.CRITICAL)
         import google.auth
@@ -35,8 +37,6 @@ class Sheet:
         scope = "https://www.googleapis.com/auth/spreadsheets"
         credentials, _ = google.auth.default(scopes=[scope if write else scope + ".readonly"])
         self.session = AuthorizedSession(credentials)
-        key = os.environ["YUBAN_REPORT_SHEET"]
-        require(re.fullmatch(r"[\w-]+", key))
         self.base = "https://sheets.googleapis.com/v4/spreadsheets/" + key + "/values/"
 
     def read(self):

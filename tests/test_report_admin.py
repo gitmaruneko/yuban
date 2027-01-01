@@ -119,6 +119,12 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.row[7], "已修正")
         self.assertFalse(self.cli("list", "--resume"))
 
+    def test_unconfirmed_write_stops_without_retry(self):
+        with patch.object(self.sheet, "write") as no_effect:
+            self.change("claim", success=False)
+            no_effect.assert_called_once()
+        self.assertEqual(self.row[7], "待修正")
+
     def test_exact_proof(self):
         ci = dict(id=22, head_sha=HEAD, head_branch="fix", head_repository=dict(full_name=admin.REPO),
                   pull_requests=[], conclusion="success")
@@ -150,6 +156,12 @@ class QueueTests(unittest.TestCase):
                 verify()
 
 class TransportTests(unittest.TestCase):
+    def test_missing_target_stops_before_google_auth_discovery(self):
+        with patch.dict(admin.os.environ, {}, clear=True), patch("builtins.__import__") as imports:
+            with self.assertRaises(KeyError):
+                admin.Sheet(False)
+            imports.assert_not_called()
+
     def test_only_report_status_and_note_are_sent_as_literal_values(self):
         sheet = object.__new__(admin.Sheet)
         sheet.base = "https://example.invalid/values/"
