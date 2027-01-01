@@ -42,7 +42,7 @@
     return command(`python tools/verify_report.py --pr ${pr} --run ${run} --head ${head} --resource ${resource}`);
   }
   try {
-    const catalog = JSON.parse(await command("git show HEAD:website/data/sample-resources.json"));
+    const catalog = request.action === "preflight" ? [] : JSON.parse(await command("git show HEAD:website/data/sample-resources.json"));
     return await connector({ drive, vault, catalog, proof, target, request });
   } catch {
     stop();

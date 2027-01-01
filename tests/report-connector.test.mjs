@@ -28,7 +28,7 @@ function fixture(approved) {
   const properties = { sheetId: 9, title: "問題回報", sheetType: "GRID",
     gridProperties: { columnCount: 9, rowCount: 3 } };
   const book = { spreadsheetId: target.id, properties: { title: target.title }, sheets: [{ properties }] };
-  const file = { ...target, shared: false, current_user_can_share: true,
+  const file = { ...target, drive_id: null, shared: false, current_user_can_share: true,
     mime_type: "application/vnd.google-apps.spreadsheet", parent_ids: ["parent"],
     source_visibility_status: "permission_metadata_available",
     permissions: [{ type: "user", role: "owner", emailAddress: owner }] };
@@ -216,4 +216,62 @@ test("Pin identity for the invocation and recheck immediately before writing", a
   await solo.run({ action: "list" });
   solo.file.permissions[0].emailAddress = "another@example.invalid";
   await assert.rejects(solo.run({ action: "list" }));
+});
+
+function metadataOnly() {
+  const ctx = fixture(approval);
+  Object.assign(ctx.file, { parent_ids: null, drive_id: null, has_augmented_permissions: null });
+  ctx.file.permissions = ctx.file.permissions.map(p => ({
+    ...p, displayName: null, domain: null, allowFileDiscovery: null,
+  }));
+  const calls = [];
+  for (const key of Object.keys(ctx.tools)) {
+    const original = ctx.tools[key];
+    ctx.tools[key] = args => {
+      calls.push(key);
+      if (!key.endsWith("_get_file_metadata")) throw Error("Unexpected access");
+      return original(args);
+    };
+  }
+  return { ...ctx, calls };
+}
+
+test("Metadata-only preflight accepts exact effective ACL when normalized parent is null", async () => {
+  const ctx = metadataOnly();
+  const result = await ctx.run({ action: "preflight" });
+  assert.equal(result.authorized, true);
+  assert.equal(result.parentChecked, false);
+  assert.deepEqual(ctx.calls, ["mcp__codex_apps__google_drive_get_file_metadata"]);
+  ctx.file.parent_ids = ["parent"];
+  await assert.rejects(ctx.run({ action: "preflight" }));
+  const known = metadataOnly();
+  known.file.parent_ids = ["parent"];
+  assert.equal((await known.run({ action: "preflight" })).parentChecked, true);
+  assert.equal(known.calls.length, 2);
+  known.file.parent_ids = null;
+  await assert.rejects(known.run({ action: "preflight" }));
+});
+
+test("Null parent cannot excuse missing, unapproved, broad or inherited permissions", async () => {
+  for (const mutate of [
+    c => { delete c.file.parent_ids; },
+    c => { delete c.file.drive_id; },
+    c => { c.file.drive_id = "shared"; },
+    c => { c.file.current_user_can_share = null; },
+    c => { c.file.source_visibility_status = "access_not_verified"; },
+    c => { c.file.source_visibility_status = "unknown"; },
+    c => { c.file.permissions = null; },
+    c => { c.file.permissions[1].emailAddress = null; },
+    c => { c.file.permissions[1].inherited = true; },
+    c => { c.file.permissions[1].permissionDetails = [{ inherited: true }]; },
+    c => { c.file.permissions.push({ ...writer, emailAddress: "extra@example.invalid" }); },
+    c => { c.file.permissions[1].emailAddress = "changed@example.invalid"; },
+    c => { delete c.config.approval; },
+    ...["group", "domain", "anyone", "unknown"].map(type => c => { c.file.permissions[1].type = type; }),
+  ]) {
+    const ctx = metadataOnly();
+    mutate(ctx);
+    await assert.rejects(ctx.run({ action: "preflight" }));
+    assert.deepEqual(ctx.calls, ["mcp__codex_apps__google_drive_get_file_metadata"]);
+  }
 });

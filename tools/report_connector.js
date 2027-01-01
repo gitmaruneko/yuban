@@ -23,7 +23,7 @@
         "permissions(type,role,emailAddress,domain,allowFileDiscovery,permissionDetails(inherited,inheritedFrom))"
     });
     check(file.id === fileId && file.mime_type === "application/vnd.google-apps." + type &&
-      !file.drive_id && file.current_user_can_share === true &&
+      file.drive_id === null && file.current_user_can_share === true &&
       file.source_visibility_status === "permission_metadata_available" &&
       Array.isArray(file.permissions));
     const owners = [], editors = [];
@@ -51,13 +51,22 @@
     const approved = target.approval;
     check(owner === email(approved.owner) && Array.isArray(approved.editors) &&
       approved.editors.length > 0 && equal(editors, approved.editors.map(email).sort()));
-    // Some connectors omit permissionDetails. An owner-only direct parent
-    // with the same owner cannot supply an inherited editor permission.
-    check(file.parent_ids?.length === 1 && typeof file.parent_ids[0] === "string" && file.parent_ids[0]);
+    // Explicit null means Drive supplied no parent context. Trust only the
+    // complete effective ACL checked above, without inferring grant provenance.
+    if (file.parent_ids === null) return { owner, editors, parent: null };
+    check(Array.isArray(file.parent_ids) && file.parent_ids.length === 1 &&
+      typeof file.parent_ids[0] === "string" && file.parent_ids[0].trim());
     const parent = file.parent_ids[0];
     const folder = await permissions(parent, "folder");
     check(folder.owner === owner && folder.editors.length === 0);
     return { owner, editors, parent };
+  }
+
+  if (action === "preflight") {
+    check(!apply);
+    const acl = await access();
+    vault.pin(acl);
+    return { authorized: true, parentChecked: Boolean(acl.parent) };
   }
 
   async function metadata() {
